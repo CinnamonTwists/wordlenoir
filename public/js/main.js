@@ -20,6 +20,7 @@ import { initCampaign, hasRun, newGame, continueGame, startReplay, playEnding, r
 import { renderChapters, renderDossier, dossierStep } from './ui/casefiles.js';
 import { ask, answer, isOpen } from './ui/dialog.js';
 import { chapterInfo } from './content/chapters/index.js';
+import { initView3d, refreshView3d } from './ui/view3d.js';
 import { applySettings, buildSettings, syncSettings, setSetting, onChange, shouldMuteHidden } from './ui/settings.js';
 
 // Entry point: boot, screen wiring (title → menu → game / settings), the in-game menu, and the NOIR console hook.
@@ -44,7 +45,7 @@ store.onStatus(() => { if (screen() !== 'title') saveWarning(); });
 startRain(); startGrain(); attachKeyboard();
 LIVE.home('street'); LIVE.prefetch(['hub']);   // the menu's room is built while the title is up
 RAIN.attach($('#rain')); RAIN.set('heavy');
-buildSettings();
+buildSettings(); initView3d();
 
 // ---------- screens ----------
 let backdrop = 'street';
@@ -53,7 +54,7 @@ function setBackdrop(name) {
   if (backdrop !== name) $('#backdrop .pic').innerHTML = still(name); backdrop = name;
 }
 const overlaysOff = () => { answer(false); for (const id of ['#pause', '#report', '#notes']) $(id).hidden = true; };
-onShow('menu', () => { overlaysOff(); $('#backdrop').className = 'room'; HUB.go('menu'); setBackdrop('hub'); RAIN.set('window'); AU.setRain('window', 1); AU.amb('office'); AU.music('title'); document.body.className = ''; refreshMenu(RandomMode.stats()); });
+onShow('menu', () => { overlaysOff(); $('#backdrop').className = 'room'; HUB.go('menu'); setBackdrop('hub'); RAIN.set('window'); AU.setRain('window', 1); AU.amb('office'); AU.music('title'); document.body.className = ''; refreshMenu(RandomMode.stats()); refreshView3d(); });
 onShow('settings', () => { HUB.go('mSettings'); syncSettings(); });
 onShow('game', () => { $('#backdrop').className = 'dim'; HUB.go('board'); setBackdrop('hub'); RAIN.set('window'); AU.setRain('window', 1); AU.amb('board'); });
 

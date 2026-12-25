@@ -71,7 +71,7 @@ npm run preview  # wrangler dev (Cloudflare's runtime), downloads wrangler on fi
     station's big band, red → dread); a skipped scene's `~sfx` stays silent while its `~music`/`~amb` still apply; every cue, loop and bed plays
     without an error. After 1.0, a mobile scenario: on a 412×915 portrait phone both versus busts fit the screen, and on a 915×412 landscape phone
     the board's keyboard and grid are fully on screen (and a case still plays). The 3D scenario
-    runs at normal speed: the menu's tags sit on screen, clicking the radio opens Settings, a scene goes live in the cinema, and Still pictures turns it all off.
+    runs at normal speed: the menu's tags sit on screen, clicking the radio opens Settings, a scene goes live in the cinema, Still pictures turns it all off, and the 3D switch and the slow question work.
     `--cases N` adds N random cases (random answer, random win guess or loss, random informant setting) for scene coverage.
   - Every scenario asserts the report (verdict, answer tiles, one table row per guess, the record panel, the Main menu button), no exceptions, no `console.error`, no failed same-origin requests,
     and an empty `NOIR.MISSING`. The first failure stops the run.
@@ -139,6 +139,7 @@ public/js/
     menu.js               initMenu(handlers), refreshMenu(stats), continueTarget(): the case-file main menu
     dialog.js             ask({ title, text, yes, no }) → Promise<boolean>: the one yes/no dialog (#modal)
     campaign.js           newGame, continueGame, startChapter, afterWin → interlude → next chapter, startReplay, playEnding, replayEnding, campaignSummary
+    view3d.js             the 3D switch, the wait for the office, why 3D is off, the question when it's slow (§1.9)
     casefiles.js          renderChapters(onPick, onEnding) (Chapter Select, with ending replays), renderDossier / dossierStep (one page per culprit)
     settings.js           SPEC, applySettings(), setSetting(k, v), onChange, buildSettings/syncSettings (the form), shouldMuteHidden
   game/
@@ -454,8 +455,13 @@ is shown at once, and the live scene fades in over it when it has loaded. Nothin
 - **`LIVE`** (live.js) owns one engine and one canvas, and moves the canvas between `#backdrop` and the cinema's `.bgs`. `LIVE.home(name)` sets the place behind
   the screens, `LIVE.scene(name)` is what `@set` calls, and `LIVE.prefetch(names)` loads the locations still to come in a script. It stops drawing when
   the page is hidden.
-- **Quality.** Settings → Graphics: Auto, High, Low, Still pictures. Auto is Low on touch devices and with ≤ 4 GB of memory, and stills with Data Saver or a software
-  renderer. The engine lowers its resolution to keep the frame rate, then falls from High to Low to stills if that isn't enough, or if the context is lost twice.
+- **3D is the default, and the player is told when it isn't there** (`ui/view3d.js`, from `LIVE.status`). The menu waits for the office behind a progress bar with a
+  *Play without 3D* button; a *3D On/Off* switch sits on the menu; a note says why 3D is off (no graphics acceleration, a failed download, Data Saver) and what to do.
+  Too slow: Auto drops to Low by itself, then asks (`#slow3d`). It never turns 3D off unasked. A failed download is tried three times.
+- **Shaders are prepared in the background** by `Engine.compile`, which must match `draw()`: same render target type and clipping planes. A mismatch still looks right but
+  freezes the page for seconds on a location's first frame.
+- **Quality.** Settings → 3D graphics: Auto, High, Low, 3D off (stored as `still`). Auto is Low on touch devices and with ≤ 4 GB of memory, and stills with Data Saver or a software
+  renderer. The engine lowers its resolution to keep the frame rate, then falls from High to Low, then asks the player. Losing the context twice means stills.
 - **A set** is `export default k => { … }` with a `Kit` (kit.js). Units are metres, models face +z, and randomness comes from `k.rnd()` (seeded), so a set always looks the
   same. `k.pose(v, dt, E)` overrides the camera. Signs are drawn on canvases. A new location needs: a row in `content/sets.js`, a builder, its name in
   `three/sets/index.js`, and `node build-stills.mjs <name>`.
@@ -674,6 +680,7 @@ What each roadmap step changed, newest first. Details live in the sections above
 
 | Date | Step | Branch | What changed |
 |---|---|---|---|
+| 2026-12-24 | 3D by default | `3d-default` | The menu waits for the 3D office instead of opening flat; a 3D switch on the menu; notes that say why 3D is off (usually graphics acceleration switched off in the browser); a question before giving up on slow devices; failed downloads retried. Fixed a freeze of 4–5 s on each location's first frame: shaders had been prepared for the wrong render target. |
 | 2026-12-24 | 3D and recorded sound | `3d-noir` | Every location rebuilt in 3D from open-licensed models, with rendered stills as first frame and fallback; an interactive 3D main menu; rendered portraits for the whole cast; a Graphics setting; recorded music, effects and ambience behind the same names; generated credits (CREDITS.md, credits.html). The SVG art and the synthesizer are gone. e2e runs in parallel parts (22 scenarios). Merged and deployed to wordlenoir.com. |
 | 2026-10-04 | Mobile polish (1.0.1) | `mobile-polish` | css/mobile.css: brighter, less crushed grading and a soft fill light on small screens; portrait framing of every set; a stacked versus screen on portrait phones (the busts used to be cut off); a side-by-side board on landscape phones (the keyboard used to fall off the bottom). A mobile e2e scenario (21 in all). |
 | 2026-10-04 | **1.0 release** | `main` | Steps 1–10 pushed to `main` and deployed to wordlenoir.com, tagged `v1.0`. Remaining work is the to-do list in §2.6. |

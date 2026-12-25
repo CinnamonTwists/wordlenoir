@@ -29,8 +29,8 @@ export const SPEC = [
     { type: 'action', id: 'replayBtn', label: 'Replay the briefing', hint: 'The rules briefing at the start of a case plays in full again, even when skipping seen scenes.' }
   ] },
   { group: 'Picture', items: [
-    { k: 'graphics', type: 'choice', label: 'Graphics', options: [['auto', 'Auto'], ['high', 'High'], ['low', 'Low'], ['still', 'Still pictures']],
-      hint: 'Auto picks what suits this device. Low saves battery. Still pictures uses no 3D and the least data.' }
+    { k: 'graphics', type: 'choice', label: '3D graphics', options: [['auto', 'Auto'], ['high', 'High'], ['low', 'Low'], ['still', '3D off']],
+      hint: 'Auto runs the game in 3D at a quality that suits this device. If it\'s slow, try Low. 3D off shows still pictures and uses the least data.' }
   ] },
   { group: 'Accessibility', items: [
     { k: 'motion', type: 'choice', label: 'Reduce motion', options: FOLLOW, hint: 'Camera shake, slow pans, heavy rain and film grain.' },
