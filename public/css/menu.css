@@ -20,7 +20,7 @@
 .item:disabled{opacity:.5;cursor:not-allowed}
 .item.locked{cursor:not-allowed;background:#e3d7b8}
 .item.locked .t,.item.locked .s{opacity:.5}
-.item .stamp{position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-9deg);border:3px solid #a3101a;color:#a3101a;padding:2px 8px;font-family:var(--f-impact);font-weight:900;font-size:15px;letter-spacing:.14em;text-transform:uppercase;mix-blend-mode:multiply;opacity:.85}
+.item .stamp{position:absolute;left:auto;right:14px;top:50%;transform:translateY(-50%) rotate(-9deg);border:3px solid #a3101a;color:#a3101a;padding:2px 8px;font-family:var(--f-impact);font-weight:900;font-size:15px;letter-spacing:.14em;text-transform:uppercase;mix-blend-mode:multiply;opacity:.85}
 
 /* settings form */
 #setForm section{margin-bottom:18px}
@@ -42,7 +42,7 @@
 .seg span{display:block;padding:6px 12px;border:2px solid #1d1a15;font-family:var(--f-impact);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
 .seg input:checked + span{background:#1d1a15;color:#efe4c8}
 .seg input:focus-visible + span{outline:2px solid #1d1a15;outline-offset:2px}
-#setForm button,.folder .foot button{padding:10px 16px;border:2px solid #1d1a15;background:transparent;color:#1d1a15;font-family:var(--f-impact);font-weight:900;font-size:16px;letter-spacing:.14em;text-transform:uppercase}
+#setForm button,#setForm a.btn,.folder .foot button{padding:10px 16px;border:2px solid #1d1a15;background:transparent;color:#1d1a15;font-family:var(--f-impact);font-weight:900;font-size:16px;letter-spacing:.14em;text-transform:uppercase}
 #setForm button.warn{border-color:#a3101a;color:#a3101a}
 #setForm button.warn:disabled{opacity:.4;cursor:not-allowed}
 .confirm{margin-top:12px;padding:14px;border:2px dashed #a3101a;background:rgba(163,16,26,.06)}
@@ -102,20 +102,22 @@ html[data-motion="reduced"] .skip{animation:none}
 /* Dossier: one page per culprit (a police file with a mugshot) */
 .dossier{display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:18px 22px;position:relative;min-height:340px;padding:6px 2px 4px}
 .dossier .mug{position:relative;background:linear-gradient(#cfc6b0,#b9ae94);border:1px solid #8b7f66;aspect-ratio:220/280;overflow:hidden}
-.dossier .mug svg{display:block;width:100%;height:auto}
-.dossier .mug.hidden-face svg{filter:brightness(0) opacity(.75)}
+.dossier .mug img{position:absolute;left:0;bottom:0;display:block;width:100%;height:auto;filter:grayscale(1) contrast(1.08)}
+.dossier .mug.hidden-face img{filter:brightness(0) opacity(.75)}
 .dossier .mug .plate{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:2px 10px;background:#1d1a15;color:#efe4c8;font-family:var(--f-type);font-size:12px;letter-spacing:.2em}
-.dossier h3{margin:0;font-family:var(--f-impact);font-weight:900;font-size:30px;letter-spacing:.08em;text-transform:uppercase}
+.dossier h3{margin:0;padding-right:130px;font-family:var(--f-impact);font-weight:900;font-size:30px;letter-spacing:.08em;text-transform:uppercase}
 .dossier .alias{font-family:var(--f-type);font-size:14px;color:#7d0c14;letter-spacing:.12em;margin-bottom:10px}
 .dossier dl{margin:0;display:grid;gap:2px;font-family:var(--f-type);font-size:13px;line-height:1.45}
 .dossier dt{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5b5140;margin-top:8px}
 .dossier dd{margin:0}
 .dossier blockquote{margin:14px 0 0;font-family:var(--f-voice);font-style:italic;font-weight:600;font-size:19px;line-height:1.3}
 .dossier .redact{background:#1d1a15;color:#1d1a15;letter-spacing:-.05em;user-select:none}
-.dossier .status{position:absolute;right:4px;top:0;transform:rotate(7deg);border:3px solid;padding:2px 10px;font-family:var(--f-impact);font-weight:900;font-size:17px;letter-spacing:.12em;text-transform:uppercase;mix-blend-mode:multiply}
+.dossier .status{position:absolute;right:4px;top:0;width:auto;display:block;transform:rotate(7deg);border:3px solid;padding:2px 10px;font-family:var(--f-impact);font-weight:900;font-size:17px;letter-spacing:.12em;text-transform:uppercase;mix-blend-mode:multiply}
 .dossier .status.apprehended{color:#2f6b37}
 .dossier .status.escaped,.dossier .status.classified{color:#a3101a}
 .dossier .status.large{color:#8a6a1a}
 .folder .foot.pager{align-items:center;gap:10px;justify-content:space-between}
 .folder .foot.pager #doIdx{font-family:var(--f-type);font-size:13px;color:#5b5140;margin-right:auto}
-@media (max-width:560px){ .dossier{grid-template-columns:1fr} .dossier .mug{width:min(200px,70%);margin:0 auto} .dossier .status{top:-6px} }
+@media (max-width:560px){ .dossier{grid-template-columns:1fr} .dossier h3{padding-right:0} .dossier .mug{width:min(200px,70%);margin:0 auto} .dossier .status{top:-6px} }
+#setForm a.btn{display:inline-block;text-decoration:none}
+#setForm .cred{margin:0 0 10px;font-family:var(--f-type);font-size:13px}

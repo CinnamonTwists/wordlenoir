@@ -1,5 +1,6 @@
 import { $ } from '../core/dom.js';
-import { bust } from '../art/portraits.js';
+import { portrait } from '../art/cast.js';
+import { HUB } from '../three/hub.js';
 import { CHAPTERS } from '../content/chapters/index.js';
 import { ENDING_NAMES, ENDING_ORDER } from '../content/endings/names.js';
 import { store } from '../save/store.js';
@@ -39,13 +40,15 @@ export function renderChapters(onPick, onEnding) {
 // ---------- Dossier: one page per culprit ----------
 let page = 0;
 export function renderDossier(to = page) {
+  HUB.onMug ||= renderDossier;
   page = (to + CHAPTERS.length) % CHAPTERS.length;
+  HUB.mug(page);
   const c = CHAPTERS[page], open = reached(c.n), rec = store.get('dossier')[c.n];
   const status = !open ? 'Classified' : rec?.status === 'apprehended' ? `Apprehended · ${rec.guesses} ${rec.guesses === 1 ? 'suspect' : 'suspects'}`
     : rec?.status === 'escaped' ? 'Escaped' : 'At large';
   const R = t => open ? esc(t) : '<span class="redact">████████████</span>';
   $('#doPage').innerHTML = `
-    <div class="mug${open ? '' : ' hidden-face'}">${bust(open ? c.bust : { hat: 'fedora', coat: true, color: '#222' })}<div class="plate">No. ${String(c.n).padStart(2, '0')}</div></div>
+    <div class="mug${open ? '' : ' hidden-face'}">${portrait(c.face)}<div class="plate">No. ${String(c.n).padStart(2, '0')}</div></div>
     <div class="facts">
       <h3>${open ? esc(c.culprit) : '████ ██████'}</h3>
       <div class="alias">${open ? esc(c.alias) : 'alias withheld'}</div>

@@ -2,7 +2,8 @@ import { R, cap, nounN, fmtTime } from '../core/util.js';
 import { sleep } from '../core/timing.js';
 import { $ } from '../core/dom.js';
 import { AU } from '../audio/audio.js';
-import { cigarette } from '../art/icons.js';
+const cigarette = state => `<img class="${state}" src="/assets/ui/cig-${state}.webp" alt="" width="192" height="48">`;
+import { HUB } from '../three/hub.js';
 import { S } from './state.js';
 
 // The detective's desk: guess grid, keyboard, clock, cigarettes (guesses left), memo line, toast.
@@ -33,7 +34,7 @@ export function updateStatus() {
   const [hh, mm] = S.over ? (S.won ? S.times[g] : [6, 0]) : nt; const s = fmtTime(hh, mm).split(' ');
   $('#clk').textContent = s[0]; $('#ampm').textContent = s[1];
   $('#smokes').innerHTML = Array.from({ length: 6 }, (_, i) => cigarette(i < g ? 'burnt' : i === g && !S.over ? 'lit' : 'fresh')).join('');
-  document.body.className = 'stakes-' + (g + 1);
+  document.body.className = 'stakes-' + (g + 1); HUB.board(g);
 }
 export function setMemo(t) { memo.textContent = t; }
 let toastT;

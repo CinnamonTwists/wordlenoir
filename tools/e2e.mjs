@@ -4,6 +4,8 @@
 //
 //   npm run e2e                      invalid word, a loss (informant every round), a win on guess 3
 //   npm run e2e -- --cases 20        ...plus 20 random cases for scene coverage
+//   npm run e2e -- --part story      one part (cases, scenes, story, campaign); by default they all run side by side
+//   npm run e2e -- --only transfer   the scenarios whose name contains this text, in one browser
 //   npm run e2e -- --headed          watch it (add --speed 4 to slow it down)
 //   CHROME=/path/to/browser npm run e2e    use a specific Chromium-based browser
 import { spawn } from 'node:child_process';
@@ -144,7 +146,9 @@ async function checkStoryReport(answer, won, n, next) {
 
 // ---------- scenarios ----------
 const tests = [];
-const test = (name, fn) => tests.push({ name, fn });
+let group = 'cases';
+const part = name => { group = name; };   // the scenarios after this belong to a part: its own browser and a clean save, run side by side with the others
+const test = (name, fn) => tests.push({ name, fn, group });
 
 test('title → menu → first case, invalid word is refused', async () => {
   await until('window.NOIR && NOIR.ANSWERS.length > 0 && NOIR.pack', 'the word lists and the Random Case pack to load');
@@ -290,7 +294,7 @@ test('audio: sets and moods drive the beds and music; a skipped scene is silent;
     AU.music('title'); AU.amb('street');
     return { menu, at, after };
   })()`);
-  if (!r.menu.ctx || r.menu.loop !== 'title' || r.menu.bed !== 'street') throw new Error(`menu sound: ${JSON.stringify(r.menu)}`);
+  if (!r.menu.ctx || r.menu.loop !== 'title' || r.menu.bed !== 'office') throw new Error(`menu sound: ${JSON.stringify(r.menu)}`);
   const want = [['X', 'bar', 'jukebox', 0], ['Y', 'station', 'bigband', 0], ['Z', 'precinct', 'dread', 0], ['S', 'docks', 'calm', 0], ['H', 'street', 'calm', 1],
     ['Q', 'vault', 'radio', 1], ['W', 'vault', 'hope', 1]];   // ~music and ~amb apply even when skipped; @mood takes over from ~music
   if (JSON.stringify(r.at) !== JSON.stringify(want)) throw new Error(`bed/loop per segment ${JSON.stringify(r.at)}, expected ${JSON.stringify(want)}`);
@@ -311,6 +315,7 @@ test('settings: clear all data', async () => {
   if (doc.random.stats.played !== 0 || Object.keys(doc.seen).length || doc.settings.highContrast || doc.settings.hardMode) throw new Error(`data not cleared: ${JSON.stringify(doc).slice(0, 200)}`);
   if (await ev(`document.documentElement.hasAttribute('data-hc')`)) throw new Error('high contrast still applied after clearing');
 });
+part('scenes');
 test('skip: a seen segment can be skipped without losing its flags; the unseen one after it still plays', async () => {
   await toMenu();   // AU and the cinema need the title gesture first
   const r = await ev(`(async () => {
@@ -386,6 +391,7 @@ test('notes: an informant clue goes into the case notes and survives a reload', 
   await guess(answer); await checkReport(answer, true, 2);
   return answer;
 });
+part('story');
 test('story: New Game → chapter 1 won on suspect 2 → the "kept" interlude → chapter 2', async () => {
   const [a1, w1, a2] = await randomWords(3, '');
   await ev(`NOIR.forceAnswer = ${JSON.stringify(a1)}; NOIR.forceInf = false`);
@@ -533,6 +539,7 @@ async function playRun(winAt) {
   return saved();
 }
 const FLAGS_CATCH = ['index_half', 'records_saved', 'lola_caught'], FLAGS_NEAR = ['notary_free', 'dooley_hurt', 'briggs_out', 'penny_free', 'vera_saved_herself'];
+part('campaign');
 test('campaign: all ten chapters on the first suspect → every interlude kept, the catch flags, and the easter egg', async () => {
   const doc = await playRun(1);
   const flags = Object.keys(doc.campaign.storyFlags).sort();
@@ -555,6 +562,7 @@ test('campaign: all ten chapters at dawn (suspect 6) → every interlude missed,
   if (ends !== want) throw new Error(`ending scenes played: ${ends}; expected ${want}`);
   return 'bad; flags ' + flags.join(', ');
 });
+part('story');
 test('transfer: export → clear all data → import gives back the same files; a bad paste is refused', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordlenoir-dl-'));
   try {
@@ -562,8 +570,8 @@ test('transfer: export → clear all data → import gives back the same files; 
     const before = await saved();
     await toMenu(); await click('#mSettings');
     await click('#exportBtn');
-    let file; for (let i = 0; i < 100 && !file; i++) { await wait(50); file = fs.readdirSync(dir).find(f => /^wordle-noir-save-\d{4}-\d\d-\d\d\.json$/.test(f)); }
-    if (!file) throw new Error('no export file downloaded');
+    let file; for (let i = 0; i < 400 && !file; i++) { await wait(50); file = fs.readdirSync(dir).find(f => /^wordle-noir-save-\d{4}-\d\d-\d\d\.json$/.test(f)); }
+    if (!file) throw new Error(`no export file downloaded (the folder holds: ${fs.readdirSync(dir).join(', ') || 'nothing'})`);
     const exported = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
     const strip = d => { const { app, exportedAt, updatedAt, ...rest } = d; return JSON.stringify(rest); };
     if (exported.app !== 'wordle-noir' || strip(exported) !== strip(before)) throw new Error('export does not match the save');
@@ -591,6 +599,7 @@ test('transfer: export → clear all data → import gives back the same files; 
     return `${file}: ${summary.split('.')[0]}`;
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+part('scenes');
 test('mobile: the versus fits a portrait phone; a landscape phone shows the whole keyboard', async () => {
   const phone = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
   try {
@@ -599,7 +608,7 @@ test('mobile: the versus fits a portrait phone; a landscape phone shows the whol
     const vs = await ev(`(async () => {
       NOIR.speed = 1; const p = NOIR.play('%%DASH | THE WORD', { vars: {}, flags: {} });
       await new Promise(r => setTimeout(r, 2600));   // 1.3 s fading in from black, then the slide
-      const out = [...document.querySelectorAll('.vs-half svg')].map(s => { const b = s.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
+      const out = [...document.querySelectorAll('.vs-half img')].map(s => { const b = s.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
       NOIR.speed = 400; await p; return { out, w: innerWidth, h: innerHeight };
     })()`);
     for (const [i, b] of vs.out.entries()) if (b.r - b.l > vs.w * 1.1 || b.t < 0 || b.b > vs.h + 1) throw new Error(`versus bust ${i} doesn't fit a ${vs.w}×${vs.h} screen: ${JSON.stringify(b)}`);
@@ -627,6 +636,30 @@ test('save: blocked storage warns and still plays', async () => {
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await reload();
   }
 });
+test('3D: the office at normal speed: tags sit on their objects, clicking an object works, scenes go live, and Still pictures turns it all off', async () => {
+  await ev(`NOIR.speed = 1; NOIR.LIVE.home('street')`);
+  for (let i = 0; i < 400 && !await ev('NOIR.LIVE.on'); i++) { await wait(50); if (await ev(`NOIR.LIVE.quality() === 'still'`)) { await ev('NOIR.speed = 400'); return 'SKIPPED: no graphics card here'; } }
+  await ev(`NOIR.setting('graphics', 'high'), 0`);   // Automatic drops to still pictures on a slow frame rate, and the other parts are running beside this one
+  await until(`NOIR.LIVE.name === 'street'`, 'the title street in 3D'); await toMenu();
+  await until(`NOIR.HUB.live && document.documentElement.classList.contains('hub')`, 'the office in 3D'); await wait(1500);
+  const tags = await ev(`[...document.querySelectorAll('#menu .item')].map(b => { const r = b.getBoundingClientRect(); return { id: b.id, x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width }; })`);
+  for (const t of tags) if (!t.w || t.x < 0 || t.y < 0 || t.r > 1280 || t.b > 800) throw new Error(`tag off screen: ${JSON.stringify(t)}`);
+  // the radio itself, not its label
+  const at = await ev(`(() => { const E = NOIR.LIVE.engine, o = E.cur.items.mSettings.pick, p = E.project(o.position.clone().setY(o.position.y + .12)); return { x: p.x, y: p.y }; })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at }); await wait(300);
+  if (!await ev(`document.querySelector('#mSettings').classList.contains('hot')`)) throw new Error('pointing at the radio did not light its tag');
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+  await until(`NOIR.screen === 'settings'`, 'Settings to open from the radio'); await wait(600); await click('#setBack');
+  await until(`NOIR.screen === 'menu' && !NOIR.HUB.busy`, 'the menu again');
+  await ev(`window.__p = NOIR.play('@set vault\\n~wait 6000', { vars: {}, flags: {} })`.replace('window.__p = ', 'void (window.__p = ') + ')');
+  await until(`NOIR.LIVE.name === 'vault' && document.querySelector('.bgs').contains(NOIR.LIVE.engine.canvas)`, 'the vault in 3D, in the cinema');
+  await ev('NOIR.speed = 20, 0'); await until(`document.querySelector('#cinema').hidden`, 'the scene to end'); await ev('NOIR.speed = 1');
+  await until(`NOIR.HUB.live`, 'the office to come back'); const fps = await ev('NOIR.LIVE.engine.scale');
+  await ev(`NOIR.setting('graphics', 'still')`); await until(`!NOIR.LIVE.on && !document.documentElement.classList.contains('hub') && !document.querySelector('#live')`, 'the flat menu');
+  await click('#mDossier'); await until(`NOIR.screen === 'dossier'`, 'the dossier from the flat menu'); await click('#doBack');
+  await ev(`NOIR.setting('graphics', 'auto'); NOIR.speed = 400`);
+  return `resolution scale ${fps}`;
+});
 for (let i = 1; i <= CASES; i++) test(`random case ${i}/${CASES}`, async () => {
   const [answer, ...wrong] = await randomWords(7, '');
   const winAt = Math.floor(Math.random() * 7) + 1;   // 7 = never: a loss
@@ -637,13 +670,26 @@ for (let i = 1; i <= CASES; i++) test(`random case ${i}/${CASES}`, async () => {
 });
 
 // ---------- run ----------
+// Without --part, every part runs at once, each in its own copy of this script (its own server, browser and save).
+const ONLY = opt('only', null); if (ONLY) tests.splice(0, tests.length, ...tests.filter(t => t.name.toLowerCase().includes(ONLY.toLowerCase())));
+const PART = opt('part', null), parts = [...new Set(tests.map(t => t.group))];
+if (!PART && !HEADED && !ONLY) {
+  const t = Date.now(), codes = await Promise.all(parts.map(p => new Promise(done => {
+    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, '--part', p], { stdio: ['ignore', 'pipe', 'inherit'] }); let out = '';
+    c.stdout.on('data', d => { out += d; }); c.on('close', code => { process.stdout.write(`\n[${p}] ${out}`); done(code); });
+  })));
+  const bad = codes.filter(Boolean).length;
+  console.log(bad ? `\ne2e FAILED in ${bad} of ${parts.length} parts.` : `\ne2e passed: ${tests.length} scenarios, ${parts.length} parts at once, ${((Date.now() - t) / 1000).toFixed(1)}s.`); process.exit(bad ? 1 : 0);
+}
+if (PART) tests.splice(0, tests.length, ...tests.filter(t => t.group === PART));
+if (!tests.length) { console.error('Nothing to run: unknown part or no matching scenario. Parts: ' + parts.join(', ')); process.exit(1); }
 const browser = findBrowser();
 if (!browser) { console.error('No Chrome, Edge or Chromium found. Set CHROME=/path/to/browser.'); process.exit(1); }
 const port = await freePort(), base = `http://localhost:${port}`;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wordlenoir-e2e-'));
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/dev-server.mjs')], { env: { ...process.env, PORT: port }, stdio: 'ignore' });
 const chrome = spawn(browser, [...(HEADED ? [] : ['--headless=new']), '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,800',
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
 let failed = 0;
 const t0 = Date.now();
 try {
@@ -658,6 +704,7 @@ try {
   await send('Network.setBlockedURLs', { urls: ['*cloudflareinsights.com*', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*/cdn-cgi/*'] });
   await send('Page.navigate', { url: `${base}/#speed${SPEED}` });
   console.log(`e2e: ${path.basename(browser)} · ${base}/#speed${SPEED}`);
+  for (let i = 0; i < 400; i++) { try { if (await ev('!!(window.NOIR && NOIR.pack && NOIR.ANSWERS.length)')) break; } catch { /* still loading */ } await wait(50); }
   for (const { name, fn } of tests) {
     const t = Date.now();
     try {
@@ -668,7 +715,8 @@ try {
       console.log(`  ok    ${name}${note ? ` (${note})` : ''}  ${((Date.now() - t) / 1000).toFixed(1)}s`);
     } catch (e) {
       failed++;
-      console.log(`  FAIL  ${name}\n       ${e.message}${problems.length ? '\n       ' + problems.splice(0).join('\n       ') : ''}`);
+      const at = await Promise.race([ev(`JSON.stringify({ screen: NOIR.screen, graphics: NOIR.LIVE.quality(), live: NOIR.LIVE.name, cinema: !document.querySelector('#cinema').hidden, speed: NOIR.speed })`), wait(3000)]).catch(err => err.message);
+      console.log(`  FAIL  ${name}  ${((Date.now() - t) / 1000).toFixed(1)}s\n       ${e.message}\n       game: ${at}${problems.length ? '\n       ' + problems.splice(0).join('\n       ') : ''}`);
       break;   // later scenarios depend on the page being in a sane state
     }
   }

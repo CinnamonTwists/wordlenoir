@@ -1,0 +1,23 @@
+import { smallprops } from './props.js';
+import * as T from '../../../vendor/three.js';
+// The Last Word: pink neon, a wall of bottles, Sal polishing a glass that's already clean.
+export default k => {
+  const P = smallprops(k); k.exposure = 1.1; k.envI = .3; k.bloom = [.5, .6, .88]; const wood = k.mat('panel', { size: 1.5, color: 0x7a4f34, rough: .55 }), dk = k.mat('panel', { size: 1.2, color: 0x4a2f20, rough: .6 });
+  k.floor(11, 8, k.mat('tilefloor', { size: 2, color: 0x6d625a, rough: .5 }), [0, 0, 0]); k.ceil(11, 8, k.mat('plaster', { size: 3, color: 0x2c2420 }), [0, 3.2, 0]); k.wall(11, 3.2, k.mat('panel', { size: 1.5, color: 0x6a4530, rough: .6 }), [0, 0, -3.4]); k.wall(8, 3.2, k.mat('wallpaper', { size: 1.6, color: 0x5c2f2a }), [-5.2, 0, 0], 90); k.wall(8, 3.2, k.mat('wallpaper', { size: 1.6, color: 0x5c2f2a }), [5.2, 0, 0], -90);
+  // back bar: mirror, shelves, bottles
+  k.box(6.4, .95, .5, dk, [-.4, .475, -3.1]); k.box(6.5, .05, .56, wood, [-.4, .97, -3.08]); k.box(5.8, 1.5, .03, k.flat(0x3a4048, { metalness: 1, roughness: .16 }), [-.4, 1.85, -3.36]);
+  for (const y of [1.36, 1.74, 2.1]) k.box(5.8, .025, .22, dk, [-.4, y, -3.22]); for (const x of [-3.35, -1.4, .6, 2.55]) k.box(.09, 1.65, .26, dk, [x, 1.8, -3.22]); k.box(6.4, .22, .34, dk, [-.4, 2.68, -3.2]);
+  const cols = [0x2f6b35, 0x7a3a10, 0x8a5a18, 0x18332a, 0xa0a8a8, 0x5a1512, 0x9a6a20, 0x223a58], body = P.lathe([[0, 0], [.034, 0], [.036, .012], [.036, .15], [.03, .18], [.012, .2], [.011, .27], [.014, .275], [.014, .29], [0, .29]], 14); k.keep(body); const per = cols.map(c => k.flat(c, { roughness: .1, metalness: .1, emissive: c, emissiveIntensity: .22 })), sets = cols.map(() => []); const M = new T.Matrix4();
+  for (const y of [1.0, 1.375, 1.755, 2.115]) for (let x = -3.15; x < 2.4; x += .092) { if (k.rnd() < .12 || [-1.4, .6].some(q => Math.abs(q - x) < .08)) continue; const h = .82 + k.rnd() * .34, w = .85 + k.rnd() * .4; sets[Math.floor(k.rnd() * cols.length)].push(M.makeScale(w, h, w).setPosition(x, y, -3.18 + (k.rnd() - .5) * .05).clone()); }
+  sets.forEach((l, i) => { if (!l.length) return; const m = new T.InstancedMesh(body, per[i], l.length); l.forEach((q, j) => m.setMatrixAt(j, q)); m.castShadow = true; k.root.add(m); }); k.box(5.7, .02, .02, k.glow(0xffc27a, 1.6), [-.4, 1.335, -3.12], null, { cast: false }); k.box(5.7, .02, .02, k.glow(0xffc27a, 1.6), [-.4, 1.715, -3.12], null, { cast: false }); k.point(0xffb566, 5, [-1.9, 1.7, -2.75], 5); k.point(0xffb566, 5, [1.2, 1.7, -2.75], 5);
+  k.neon('THE LAST WORD', .62, [-.4, 2.83, -2.98], 0, { color: 0xff3d86, light: 15, dist: 9, flick: .12, k: .85 });
+  // the bar itself
+  k.box(7.4, 1.02, .55, wood, [-.4, .51, -1.35]); k.box(7.6, .06, .78, k.mat('panel', { size: 2.4, color: 0x8a5230, rough: .28 }), [-.4, 1.06, -1.3]); k.cyl(.022, .022, 7.4, P.brass, [-.4, .2, -.92], [0, 0, 90]); for (let i = 0; i < 6; i++) k.box(1.0, .68, .03, dk, [-3.3 + i * 1.18, .56, -1.07]);
+  for (const x of [-3.2, -2.2, -1.15, .75, 1.75]) k.model('barstool', [x, 0, -.42 + k.rnd() * .1], k.rnd() * 90, { tint: 0x9a8a7a, scale: 1.05 }); k.model('register', [2.3, 1.0, -2.98], -10, { tint: 0x9a8a70 });
+  k.person('sal', [.45, 0, -2.3], -8, { tint: 0xcfcfcf }); P.whiskey([-.2, 1.09, -1.18]); P.whiskey([-1.05, 1.09, -1.2], { fill: .2 }); k.model('whisky', [.0, 1.09, -1.42], 20); P.ashtray([-.62, 1.09, -1.12]); P.whiskey([1.5, 1.09, -1.3], { fill: 0.02 }); k.model('fedora', [-1.72, 1.09, -1.32], 30, { tint: 0x5a5148 });
+  // three lamps over the bar
+  for (const x of [-2.5, -.35, 1.8]) { k.cyl(.006, .006, 1.0, P.black, [x, 2.72, -1.2]); const sh = k.mesh(new T.ConeGeometry(.19, .17, 32, 1, true), k.flat(0x16301f, { side: T.DoubleSide, metalness: .4, roughness: .35 }), [x, 2.18, -1.2]); sh.castShadow = false; k.bulb([x, 2.14, -1.2], 0xffcf90, .04, 9, .3); k.cone([x, 2.16, -1.2], [x, 1.08, -1.2], 40, 0xffc27a, .16); k.spot(0xffc27a, 9, [x, 2.13, -1.2], [x, 0, -1.2], 58, { soft: .8, shadow: x < 0 && x > -1, dist: 5, near: .1 }); }
+  k.model('jukebox', [4.35, 0, -2.2], -48, { onLoad: m => m.traverse(o => { if (o.isMesh) { o.material = k.keep(o.material.clone()); o.material.emissive.set(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .55; } }) }); k.point(0xff8a3a, 6, [3.7, 1.0, -1.5], 5); k.model('piano', [-4.55, 0, -.9], 72, { tint: 0x8a7460 });
+  k.model('roundtable', [3.0, 0, 1.0], 0, { tint: 0x9a8070, scale: .8 }); k.hemi(0x5a4a5a, 0x2a1810, .8); k.vapour([0, 2.0, -.8], [8, 1.2, 3], { n: 18, size: 1.8, color: 0xd0a8b0, alpha: .03 });
+  k.camera([1.55, 1.5, 2.35], [-.35, 1.55, -2.4], 47, { drift: [-.4, .03, -.3] });
+};

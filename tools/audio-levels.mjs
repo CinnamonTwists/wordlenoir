@@ -1,6 +1,8 @@
-// Offline level meter for the procedural audio (roadmap T9/T10): `npm run levels` (add names to filter, e.g. `npm run levels -- sting music`).
+// Offline level meter for the game's audio: `npm run levels` (add names to filter, e.g. `npm run levels -- sting music`; --json for data).
 // Renders each cue through the game's real chain (bus → compressor → master, at the default Settings volumes) into an
 // OfflineAudioContext in headless Chrome/Edge, and prints its level at the master output. Zero dependencies (Node ≥ 22).
+// The work is shared between five browsers at once. The last column is the distance from audio-levels.json, the mix approved by ear:
+// a cue more than 3 dB off is marked, so a new recording can be set to sit where the old sound sat.
 //
 // Every render starts 2 s of silence first, so the compressor has settled (Chrome's starts in gain reduction, which reads ~4 dB low).
 // Columns: peak (dBFS), loud = the loudest 400 ms RMS window, rms = RMS over the whole measured span, >1k = RMS above 1 kHz,
@@ -19,8 +21,8 @@ import { LOOPS } from '../public/js/audio/music.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const filters = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const JSON_OUT = process.argv.includes('--json');
-// --parts <loop>: measure each part (instrument) of one music loop alone, to balance the band
-const PARTS = process.argv.includes('--parts') ? process.argv[process.argv.indexOf('--parts') + 1] : null;
+const SHARD = process.argv.find(a => a.startsWith('--shard='))?.slice(8).split('/').map(Number), SHARDS = 5;
+const TARGET = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/audio-levels.json'), 'utf8'));
 if (typeof WebSocket === 'undefined') { console.error('levels needs Node 22 or newer (global WebSocket).'); process.exit(1); }
 
 // ---------- what to measure ----------
@@ -36,17 +38,17 @@ const ITEMS = [
   sfx('sting word', `AU.play('sting', 'word')`, 8), sfx('sting hope', `AU.play('sting', 'hope')`, 8), sfx('sting stamp', `AU.play('sting', 'stamp')`, 6),
   sfx('paper', `AU.play('paper')`, 3), sfx('ring', `AU.play('ring')`), sfx('hangup', `AU.play('hangup')`, 4), sfx('whistle', `AU.play('whistle')`),
   sfx('siren', `AU.play('siren')`, 7.5), sfx('thunder', `AU.play('thunder')`, 7), sfx('telegraph', `AU.play('telegraph')`), sfx('foghorn', `AU.play('foghorn')`),
-  sfx('card', `AU.play('card')`), sfx('lament', `AU.play('lament')`, 7),
-  ...['type', 'ding', 'typing', 'rustle', 'bell', 'gull', 'car', 'horn', 'steps', 'door', 'slam', 'match', 'lighter', 'clink', 'pour', 'cuffs', 'gunshot'].map(k => sfx(k, `AU.play('${k}')`, 6)),
-  { group: 'music', name: 'riff', code: `AU.play('riff')`, dur: 9, mute: ['ambience'], pre: `AU.music('off')` },
-  ...Object.keys(LOOPS).map(m => ({ group: 'music', name: `music ${m}`, code: `AU.music('${m}'); AU.pump(40)`, dur: 40, from: 6, mute: ['sfx', 'ambience'] })),
-  ...Object.keys(BEDS).map(b => ({ group: 'beds', name: `bed ${b}`, code: `AU.amb('${b}'); AU.pump(40)`, dur: 40, from: 5, mute: ['sfx', 'music'], pre: `AU.setRain('none'); AU.rainG.gain.value = 0` })),
+  ...['card', 'lament'].map(k => ({ ...sfx(k, `AU.play('${k}')`, 8), mute: ['ambience'] })),
+  ...['type', 'ding', 'typing', 'rustle', 'bell', 'gull', 'car', 'horn', 'steps', 'door', 'slam', 'match', 'lighter', 'clink', 'pour', 'cuffs', 'gunshot', 'pickup', 'dial', 'switch', 'drawer', 'crow'].map(k => sfx(k, `AU.play('${k}')`, 6)),
+  { group: 'music', name: 'riff', code: `AU.play('riff')`, dur: 11, mute: ['ambience'], tracks: ['riff'], pre: `AU.music('off')` },
+  ...Object.keys(LOOPS).map(m => ({ group: 'music', name: `music ${m}`, code: `AU.music('${m}')`, dur: 40, from: 6, mute: ['sfx', 'ambience'], tracks: LOOPS[m].tracks })),
+  ...Object.keys(BEDS).map(b => ({ group: 'beds', name: `bed ${b}`, code: `AU.amb('${b}'); AU.pump(40)`, dur: 40, from: 5, mute: ['sfx', 'music'] })),
   ...['off', 'window', 'light', 'heavy'].flatMap(r => [0, 1].map(i => ({ group: 'amb', name: `rain ${r}${i ? ' indoor' : ''}`, code: `AU.setRain('${r}', ${i})`, dur: 12, from: 6, mute: ['sfx', 'music'] })))
 ];
 
 // ---------- in the page ----------
 async function measure(items) {
-  const { AU } = await import('/js/audio/audio.js'), M = await import('/js/audio/music.js');
+  const { AU } = await import('/js/audio/audio.js'), M = await import('/js/audio/music.js'), B = await import('/js/audio/bank.js');
   const RATE = 48000, out = [];
   // RBJ highpass at 1 kHz, for the >1k column
   const hp = (x, fc = 1000) => {
@@ -65,7 +67,7 @@ async function measure(items) {
     const ctx = new OfflineAudioContext(2, Math.ceil(RATE * it.dur), RATE), at = 2;
     AU.quiet = false; AU.on = true; AU.vol = { master: 1, music: 1, sfx: 1, ambience: 1 };
     for (const k of it.mute || []) AU.vol[k] = 0;
-    AU.init(ctx);
+    await AU.ready(ctx, it.tracks); AU.init(ctx);
     if (it.pre) new Function('AU', 'M', it.pre)(AU, M);
     let failed = null;   // a cue that throws must still let the render finish, or startRendering() never resolves
     ctx.suspend(at).then(() => { try { new Function('AU', 'M', it.code)(AU, M); } catch (e) { failed = e; } ctx.resume(); });
@@ -83,7 +85,7 @@ async function measure(items) {
     const lufs = ms => ms > 0 ? -.691 + 10 * Math.log10(ms) : -Infinity;
     out.push({ group: it.group, name: it.name, peak: db(peak), peakLin: peak, loud: db(loud), rms: db(Math.sqrt(sum / mono.length)), hi: db(Math.sqrt(hs / h.length)), lufs: lufs(ks / kL.length), mlufs: lufs(km) });
   }
-  AU.ctx = null;
+  AU.ctx = null; for (const it of items) for (const t of it.tracks || []) B.forget('music/' + t);
   return out;
 }
 
@@ -91,12 +93,23 @@ async function measure(items) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const browser = findBrowser();
 if (!browser) { console.error('No Chrome, Edge or Chromium found. Set CHROME=/path/to/browser.'); process.exit(1); }
-const LOOP_PARTS = PARTS ? LOOPS[PARTS].parts.length : 0;
-const items = PARTS
-  ? [...Array(LOOP_PARTS).keys()].map(i => ({ group: `parts of ${PARTS}`, name: `part ${i}`, dur: 40, from: 6, mute: ['sfx', 'ambience'],
-      pre: `M.LOOPS.${PARTS}._all ??= M.LOOPS.${PARTS}.parts; M.LOOPS.${PARTS}.parts = [M.LOOPS.${PARTS}._all[${i}]]`, code: `AU.music('${PARTS}'); AU.pump(40)`,
-      after: `M.LOOPS.${PARTS}.parts = M.LOOPS.${PARTS}._all` }))
-  : ITEMS.filter(it => !filters.length || filters.some(f => it.name.includes(f) || it.group === f));
+const all = ITEMS.filter(it => !filters.length || filters.some(f => it.name.includes(f) || it.group === f));
+const print = rows => {
+  const f = v => (v === null || !isFinite(v) ? '   -∞' : v.toFixed(1).padStart(6)); let g;
+  console.log('cue'.padEnd(22) + 'peak'.padStart(6) + ' (lin)'.padStart(8) + 'loud'.padStart(7) + 'rms'.padStart(7) + '>1k'.padStart(7) + 'lufs'.padStart(7) + 'mLufs'.padStart(7) + 'off'.padStart(8));
+  for (const x of rows) {
+    if (x.group !== g) { g = x.group; console.log(`-- ${g}`); }
+    console.log(x.name.padEnd(22) + f(x.peak) + x.peakLin.toFixed(3).padStart(8) + ' ' + f(x.loud) + ' ' + f(x.rms) + ' ' + f(x.hi) + ' ' + f(x.lufs) + ' ' + f(x.mlufs) + '  ' + (x.off === undefined ? '' : f(x.off) + (Math.abs(x.off) > 3 ? ' !' : '')));
+  }
+};
+if (!SHARD) {   // share the renders out: every fifth to each browser
+  const parts = await Promise.all(Array.from({ length: Math.min(SHARDS, all.length) }, (_, i, n = Math.min(SHARDS, all.length)) => new Promise((ok, no) => {
+    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...filters, `--shard=${i}/${n}`], { stdio: ['ignore', 'pipe', 'inherit'] }); let out = ''; c.stdout.on('data', d => { out += d; });
+    c.on('close', code => { try { ok(JSON.parse(out)); } catch { no(new Error(`browser ${i} failed (${code})`)); } });
+  }))).catch(e => { console.error('levels failed: ' + e.message); process.exit(1); });
+  const rows = all.map(it => parts.flat().find(r => r.name === it.name)); if (JSON_OUT) console.log(JSON.stringify(rows, null, 1)); else print(rows); process.exit(0);
+}
+const items = all.filter((_, i) => i % SHARD[1] === SHARD[0]);
 const port = await freePort(), base = `http://localhost:${port}`;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wordlenoir-levels-'));
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/dev-server.mjs')], { env: { ...process.env, PORT: port }, stdio: 'ignore' });
@@ -116,18 +129,13 @@ try {
   await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*cloudflareinsights.com*', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*/cdn-cgi/*'] });
   await send('Page.navigate', { url: base + '/' });
   for (let i = 0; i < 200; i++) { const r = await send('Runtime.evaluate', { expression: '!!window.NOIR', returnByValue: true }); if (r.result.value) break; await wait(50); }
-  const rows = [], f = v => (v === null || !isFinite(v) ? '   -∞' : v.toFixed(1).padStart(6));
-  if (!JSON_OUT) console.log('cue'.padEnd(22) + 'peak'.padStart(6) + ' (lin)'.padStart(8) + 'loud'.padStart(7) + 'rms'.padStart(7) + '>1k'.padStart(7) + 'lufs'.padStart(7) + 'mLufs'.padStart(7));
-  let g;
-  for (const it of items) {   // one render per call, so progress shows as it goes
+  const rows = [];
+  for (const it of items) {
     const r = await send('Runtime.evaluate', { expression: `(${measure})(${JSON.stringify([it])})`, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(`${it.name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
-    const x = r.result.value[0]; rows.push(x);
-    if (JSON_OUT) continue;
-    if (x.group !== g) { g = x.group; console.log(`-- ${g}`); }
-    console.log(x.name.padEnd(22) + f(x.peak) + x.peakLin.toFixed(3).padStart(8) + ' ' + f(x.loud) + ' ' + f(x.rms) + ' ' + f(x.hi) + ' ' + f(x.lufs) + ' ' + f(x.mlufs));
+    const x = r.result.value[0], one = x.group === 'sfx' || x.name === 'riff'; if (TARGET[x.name] !== undefined) x.off = (one ? x.mlufs : x.lufs) - TARGET[x.name]; rows.push(x);
   }
-  if (JSON_OUT) console.log(JSON.stringify(rows, null, 1));
+  console.log(JSON.stringify(rows));
 } catch (e) { console.error('levels failed: ' + e.message); code = 1; }
 finally {
   try { await Promise.race([send('Browser.close'), wait(2000)]); } catch {}

@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf8><script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script>
+<script type=module>
+import { T, avatar, pose, bounds, model } from './fig.js'; import { cap } from './cap.js'; import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const V = () => new T.Vector3();
+// Poses an avatar, freezes the skin into plain geometry, puts a hat on it, and returns a GLB.
+window.bake = async (key, o, files) => {
+  const { g, meshes } = await avatar(o.av, files, { mono: 0 }); g.scale.setScalar(.01); await pose(g, o.clip, o.t ?? .3); g.updateMatrixWorld(true);
+  const hb = bounds(meshes, /Head/), out = new T.Group(), hatY = o.hat ? hb.max.y - .115 : 1e9;
+  for (const m of meshes) { const G = m.geometry, p = G.attributes.position, n = G.attributes.normal, N = p.count, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), a = V(), b = V(), e = .5; m.skeleton.update();
+    for (let i = 0; i < N; i++) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(n, i).multiplyScalar(e).add(a); m.applyBoneTransform(i, a); m.applyBoneTransform(i, b); a.applyMatrix4(m.matrixWorld); b.applyMatrix4(m.matrixWorld).sub(a).normalize(); a.toArray(P, i * 3); b.toArray(Q, i * 3); }
+    const mats = [].concat(m.material), groups = G.groups.length ? G.groups : [{ start: 0, count: N, materialIndex: 0 }];
+    for (const gr of groups) { const src = mats[gr.materialIndex], pp = [], nn = [], uu = [], ix = k => G.index ? G.index.getX(k) : k, uv = G.attributes.uv; if (!src) continue;
+      for (let k = gr.start; k < gr.start + gr.count; k += 3) { const t = [ix(k), ix(k + 1), ix(k + 2)]; if (t.every(i => P[i * 3 + 1] > hatY)) continue; for (const i of t) { pp.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nn.push(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]); uu.push(uv.getX(i), uv.getY(i)); } }
+      if (!pp.length) continue; const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uu, 2));
+      const c = src.name === 'head' ? 1 : (o.dark ?? .6); out.add(new T.Mesh(q, new T.MeshStandardMaterial({ name: src.name, map: src.map, color: new T.Color(c, c, c), roughness: .85, alphaTest: src.name === 'op' ? .5 : 0 }))); } }
+  if (o.hat) { const c = hb.getCenter(V()); let h;
+    if (o.hat === 'cap') { h = cap(); h.scale.setScalar(.098); h.position.set(c.x, hb.max.y - .092, c.z - .012); }
+    else { h = await model('fedora'); const b = new T.Box3().setFromObject(h), z = b.getSize(V()), k = .335 / Math.max(z.x, z.z); h.scale.multiplyScalar(k); const w = new T.Group(); w.add(h); h.position.sub(b.getCenter(V()).setY(b.min.y).multiplyScalar(k)); w.position.set(c.x, hb.max.y - .128, c.z - .005); h = w; h.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.color.multiplyScalar(.35); x.material.metalness = 0; } }); }
+    h.rotation.x = .1; h.rotation.z = o.tilt || 0; out.add(h); }
+  out.updateMatrixWorld(true); const buf = await new GLTFExporter().parseAsync(out, { binary: true, maxTextureSize: 1024 }); await fetch(`/cache/fig/${key}.glb`, { method: 'POST', body: buf }); return `${buf.byteLength >> 10} KB`; };
+window.ok = 1;
+</script>

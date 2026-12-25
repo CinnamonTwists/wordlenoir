@@ -6,11 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseScript } from '../public/js/script/parser.js';
-import { SETS } from '../public/js/art/sets/index.js';
+import { SETS } from '../public/js/content/sets.js';
 import { MOOD_MUSIC } from '../public/js/cinema/moods.js';
 import { CUES, STINGS } from '../public/js/audio/audio.js';
 import { BEDS } from '../public/js/audio/beds.js';
 import { LOOPS, MOODS } from '../public/js/audio/music.js';
+import { FILES } from '../public/js/audio/files.js';
 import { CAST } from '../public/js/content/cast.js';
 import { parseWordList } from '../public/js/game/words.js';
 import { loadPack, packId, scenesOf } from '../public/js/content/registry.js';
@@ -113,6 +114,17 @@ for (const { src } of allScripts) for (const { line } of parseScript(src)) {
   let m = line.match(/^~flag\s+(\w+)/); if (m) FLAGS.add(m[1]);
   m = line.match(/^~story\s+(\w+)/); if (m) STORY.add(m[1]);
 }
+
+// every recording the game knows of is there to be played, and nothing plays one that isn't
+const AUDIO = path.join(ROOT, 'public/assets/audio');
+for (const f of [...Object.entries(FILES.sfx).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => `sfx/${k}-${i + 1}`)), ...Object.keys(FILES.loop).map(k => 'loop/' + k), ...Object.keys(FILES.music).map(k => 'music/' + k)])
+  if (!fs.existsSync(path.join(AUDIO, f + '.mp3'))) err('audio/files.js', `${f}.mp3 is missing from public/assets/audio`);
+for (const [k, b] of Object.entries(BEDS)) for (const { loop, every } of b.layers) {
+  if (loop && !FILES.loop[loop.file]) err(`bed ${k}`, `unknown loop "${loop.file}"`);
+  if (typeof every?.play === 'string' && !FILES.sfx[every.play]) err(`bed ${k}`, `unknown sound "${every.play}"`);
+}
+for (const [k, l] of Object.entries(LOOPS)) for (const t of l.tracks) if (!FILES.music[t]) err(`music ${k}`, `unknown track "${t}"`);
+for (const [k, s] of Object.entries(STINGS)) for (const [f] of s.play) if (!FILES.sfx[f]) err(`sting ${k}`, `unknown sound "${f}"`);
 
 // every set names an ambience bed (or null for silence)
 for (const [k, v] of Object.entries(SETS)) if (v.ambience !== null && !BEDS[v.ambience]) err(`set ${k}`, `ambience "${v.ambience}" is not a bed in audio/beds.js (use null for silence)`);

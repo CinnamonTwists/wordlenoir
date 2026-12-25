@@ -1,0 +1,8 @@
+// Clones plain cloth over modern lettering on a few avatar textures (x, y, w, h and the source offset, as fractions of the texture).
+import sharp from 'sharp'; import fs from 'node:fs';
+const JOBS = { 'Male_Child_01/cm001_body_color': [[.43, .535, .135, .155, 0, -.38]], 'Security_Male_01/m171_body_color': [[.53, .445, .06, .03, 0, -.045], [.115, .485, .08, .075, 0, .09], [.82, .485, .08, .075, 0, .09]], 'Security_Female_01/f170_body_color': [[.37, .465, .07, .04, .0, .06], [.42, .225, .16, .05, 0, -.07]], 'Pilot_Male_02/m151_body_color': [[.40, .965, .1, .035, .12, -.06]] };
+for (const [k, L] of Object.entries(JOBS)) { const f = `.cache/av/${k}.png`, o = f.replace('.png', '.orig'); if (!fs.existsSync(o)) fs.copyFileSync(f, o); const { width: W, height: H } = await sharp(o).metadata(); const comp = [];
+  for (const [x, y, w, h, dx, dy] of L) { const bw = Math.round(w * W), bh = Math.round(h * H); const src = await sharp(o).ensureAlpha().extract({ left: Math.round((x + dx) * W), top: Math.round((y + dy) * H), width: bw, height: bh }).png().toBuffer();
+    const mask = await sharp({ create: { width: bw, height: bh, channels: 4, background: '#0000' } }).composite([{ input: Buffer.from(`<svg width="${bw}" height="${bh}"><rect x="4" y="4" width="${bw - 8}" height="${bh - 8}" rx="6" fill="#fff"/></svg>`) }]).blur(2.5).png().toBuffer();
+    comp.push({ input: await sharp(src).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer(), left: Math.round(x * W), top: Math.round(y * H) }); }
+  fs.writeFileSync(f, await sharp(o).composite(comp).png().toBuffer()); console.log('cleaned', k); }

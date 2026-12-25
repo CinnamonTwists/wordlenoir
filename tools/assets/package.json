@@ -1,0 +1,20 @@
+{
+  "name": "wordle-noir-assets",
+  "private": true,
+  "type": "module",
+  "description": "Rebuilds public/assets from the original open-licensed sources. Not needed to run or deploy the game.",
+  "scripts": {
+    "models": "node build-models.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -2,6 +2,7 @@ import { $ } from '../core/dom.js';
 import { MOTION, FLASH, TEXT, TEXT_SPEEDS, OS_REDUCED } from '../core/timing.js';
 import { AU } from '../audio/audio.js';
 import { store } from '../save/store.js';
+import { LIVE } from '../three/live.js';
 import { exportText, exportName, parseImport } from '../save/transfer.js';
 import { toast } from '../game/board.js';
 
@@ -27,6 +28,10 @@ export const SPEC = [
       hint: 'Ask puts a SKIP button (or Esc / Space) on scenes you\'ve already watched. Always skips them for you. Informant clues are kept in your case notes either way.' },
     { type: 'action', id: 'replayBtn', label: 'Replay the briefing', hint: 'The rules briefing at the start of a case plays in full again, even when skipping seen scenes.' }
   ] },
+  { group: 'Picture', items: [
+    { k: 'graphics', type: 'choice', label: 'Graphics', options: [['auto', 'Auto'], ['high', 'High'], ['low', 'Low'], ['still', 'Still pictures']],
+      hint: 'Auto picks what suits this device. Low saves battery. Still pictures uses no 3D and the least data.' }
+  ] },
   { group: 'Accessibility', items: [
     { k: 'motion', type: 'choice', label: 'Reduce motion', options: FOLLOW, hint: 'Camera shake, slow pans, heavy rain and film grain.' },
     { k: 'flashes', type: 'choice', label: 'Reduce flashes', options: FOLLOW, hint: 'Lightning, white flashes and flickering neon. Turn on if flashing light bothers you.' },
@@ -47,6 +52,7 @@ export function applySettings(s = store.get('settings')) {
   R.dataset.motion = MOTION.reduced ? 'reduced' : 'full';
   R.dataset.flashes = FLASH.reduced ? 'reduced' : 'full';
   AU.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience, on: s.sound });
+  LIVE.configure(s.graphics);
   muteHidden = s.muteHidden;
 }
 export const shouldMuteHidden = () => muteHidden;
@@ -95,6 +101,10 @@ export function buildSettings() {
         <input id="clearType" autocomplete="off" spellcheck="false" maxlength="7">
         <div class="row"><button type="button" id="clearGo" class="warn" disabled>Burn them</button><button type="button" id="clearCancel">Keep them</button></div>
       </div>
+    </section>
+    <section><h4>Credits</h4>
+      <div class="set"><p class="cred">Music by Kevin MacLeod (incompetech.com), CC BY 4.0. The rooms, faces and sounds are built from open-licensed work by many artists.</p>
+      <a class="btn" href="/credits.html" target="_blank" rel="noopener">Everyone who made it</a></div>
     </section>`;
   form.addEventListener('input', e => {
     const el = e.target, k = el.dataset.k; if (!k) return;

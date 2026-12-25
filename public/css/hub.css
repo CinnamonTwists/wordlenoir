@@ -1,0 +1,49 @@
+/* The menu in 3D (html.hub, set by js/three/hub.js while Dash's office is live behind the menu). The buttons are the same ones as on the
+   flat folder menu; here each is an evidence tag hanging on the thing it belongs to. Without 3D none of this applies. */
+#menu .hint{display:none}
+html.hub #menu{padding:0;overflow:hidden;animation:hubIn .7s ease both}
+@keyframes hubIn{from{opacity:0}}
+html.hub #menu .folder{position:static;width:auto;padding:0;margin:0;background:none;box-shadow:none;transform:none;color-scheme:dark}
+html.hub #menu .folder .tab{display:none}
+html.hub #menu .items{display:block}
+html.hub #menu .logo{position:absolute;left:calc(28px + env(safe-area-inset-left,0px));top:calc(22px + env(safe-area-inset-top,0px));align-items:flex-start;pointer-events:none;transition:opacity .3s}
+html.hub #menu .logo .w{font-size:clamp(26px,3.6vw,52px)}
+html.hub #menu .logo .n{font-size:clamp(18px,2.4vw,34px);box-shadow:4px 4px 0 #000}
+html.hub #menu .hint{display:block;position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font-family:var(--f-type);font-size:13px;letter-spacing:.1em;color:#a39e93;text-shadow:0 1px 6px #000;pointer-events:none;transition:opacity .3s}
+
+/* the tags */
+@media (min-aspect-ratio:9/10){
+  html.hub #menu .item{position:absolute;display:block;width:max-content;max-width:290px;padding:7px 14px 6px;transform:translate(-50%,-100%);background:rgba(12,11,12,.78);border:1px solid rgba(232,225,209,.32);color:var(--paper);box-shadow:0 6px 18px rgba(0,0,0,.55);text-align:center;transition:background .2s,color .2s,border-color .2s,opacity .25s,box-shadow .2s}
+  html.hub #menu .item::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:16px;background:linear-gradient(rgba(232,225,209,.55),transparent)}
+  html.hub #menu .item .t{display:block;font-size:clamp(15px,1.25vw,20px);letter-spacing:.14em;white-space:nowrap}
+  html.hub #menu .item .s{display:none;color:#4d432f;font-size:12.5px}
+  html.hub #menu .item.hot,html.hub #menu .item:hover:not(:disabled),html.hub #menu .item:focus-visible{background:#efe4c8;color:#1d1a15;border-color:#efe4c8;transform:translate(-50%,-100%);z-index:2;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+  html.hub #menu .item.hot .s,html.hub #menu .item:hover .s,html.hub #menu .item:focus-visible .s{display:block;margin-top:3px;animation:hubIn .25s ease both}
+  html.hub #menu .item:focus-visible{outline:2px solid var(--amber)}
+  html.hub #menu .item:disabled{opacity:1;background:rgba(12,11,12,.72);color:#979184;border-color:rgba(232,225,209,.16)}
+  html.hub #menu .item:disabled .s{color:#a39e93}
+  html.hub #menu.using .item,html.hub #menu.using .hint,html.hub #menu.using .logo{opacity:0;pointer-events:none}
+}
+
+/* a phone held upright: the office on top, the buttons under it */
+@media (max-aspect-ratio:9/10){
+  html.hub #menu{justify-content:flex-end}
+  html.hub #menu .hint{display:none}
+  html.hub #menu .logo{left:0;right:0;align-items:center;top:calc(14px + env(safe-area-inset-top,0px))}
+  html.hub #menu .logo .w{font-size:clamp(30px,10vw,60px)} html.hub #menu .logo .n{font-size:clamp(20px,6.6vw,40px)}
+  html.hub #menu .folder{width:100%;box-sizing:border-box;margin:0;padding:34px 14px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(6,6,8,.86) 34px)}
+  html.hub #menu .items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html.hub #menu .item{align-content:start;min-height:74px;padding:10px 12px;background:rgba(20,18,18,.86);border:1px solid rgba(232,225,209,.28);color:var(--paper);box-shadow:none}
+  html.hub #menu .item .t{font-size:18px;letter-spacing:.08em} html.hub #menu .item .s{font-size:11.5px;color:#b9b2a3}
+  html.hub #menu .item.hot,html.hub #menu .item:active,html.hub #menu .item:focus-visible{background:#efe4c8;color:#1d1a15;transform:none} html.hub #menu .item.hot .s,html.hub #menu .item:active .s,html.hub #menu .item:focus-visible .s{color:#5b5140}
+  html.hub #menu.using .folder{opacity:0;transition:opacity .3s}
+}
+
+/* Settings beside the radio, the Dossier beside the corkboard, Chapters beside the filing cabinet */
+@media (min-width:901px) and (min-aspect-ratio:11/10){
+  html.hub #settings{align-items:flex-start;padding-left:max(4vw,24px)} html.hub #dossier,html.hub #chapters{align-items:flex-end;padding-right:max(4vw,24px)}
+  html.hub .screen .folder.wide{width:min(620px,52vw)}
+}
+html.hub .screen:not(#menu){animation:panelIn .5s .12s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateY(16px)}}
+html[data-motion="reduced"].hub .screen{animation:none}

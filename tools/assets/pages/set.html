@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf8><title>3D location viewer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Courier+Prime:wght@700&family=Limelight&family=Special+Elite&display=swap">
+<style>body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=module>
+import { Engine } from '/pub/js/three/engine.js';
+const P = new URLSearchParams(location.search), E = window.E = new Engine(document.querySelector('#c'), { quality: P.get('q') || 'high' }); E.size(innerWidth, innerHeight);
+window.go = async (n, t = 2) => { const t0 = performance.now(); await E.load(n, {}); const ms = performance.now() - t0; E.show(n, {}, 0); for (let i = 0; i < 40; i++) { E.draw(t / 40); await new Promise(r => setTimeout(r)); } const gl = E.r.getContext(), px = new Uint8Array(4); const t1 = performance.now(); for (let i = 0; i < 20; i++) E.draw(.001); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return `${n}: load ${ms | 0} ms, ${((performance.now() - t1) / 20).toFixed(1)} ms/frame, ${E.r.info.render.calls} calls, ${E.r.info.memory.textures} textures`; };
+window.ok = 1; if (P.get('s')) { await go(P.get('s')); E.start(); }
+</script>

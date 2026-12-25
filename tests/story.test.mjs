@@ -60,7 +60,7 @@ test('attempts: a loss retries the same chapter, a win advances and records how 
 });
 test('the chapter manifest matches the bible: ten chapters, complete facts, all ten written', () => {
   assert.equal(CHAPTERS.length, 10);
-  for (const c of CHAPTERS) for (const k of ['title', 'date', 'culprit', 'alias', 'crime', 'mo', 'deadline', 'why', 'associates', 'quote', 'bust']) assert.ok(c[k], `chapter ${c.n} needs ${k}`);
+  for (const c of CHAPTERS) for (const k of ['title', 'date', 'culprit', 'alias', 'crime', 'mo', 'deadline', 'why', 'associates', 'quote', 'face']) assert.ok(c[k], `chapter ${c.n} needs ${k}`);
   assert.deepEqual(CHAPTERS.filter(c => c.written).map(c => c.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(Object.keys(chapterVars(1)), ['chapterNo', 'chapterTitle', 'culprit', 'alias', 'crime', 'deadline']);
   assert.equal(isWritten(10), true);

@@ -1,0 +1,69 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#333"><script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script>
+<script type=module>
+import { T, avatar, pose, bounds, model, noirMat } from './fig.js';
+import { cap } from './cap.js';
+const SS = 2, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.localClippingEnabled = true; r.shadowMap.type = T.PCFShadowMap;
+r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const V = (x, y, z) => new T.Vector3(x, y, z), rad = d => d * Math.PI / 180;
+
+function tint(o, mono, dark, rough) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.material = m.material.clone(); noirMat(m.material, mono, dark); if (rough) m.material.roughness = rough; m.material.metalness = Math.min(m.material.metalness, .3); } }); return o; }
+
+window.shoot = async (key, spec, files, color, evil) => {
+  const { g, meshes } = await avatar(spec.av, files, { mono: .93, dark: spec.dark ?? .7, skin: spec.skin ?? 1 });
+  const s = new T.Scene(); g.scale.setScalar(.01); s.add(g);
+  const girl = /Female/.test(spec.av); await pose(g, girl ? 'f_idle_neutral_01' : 'm_idle_neutral_01', .02);
+  // square up: arms hang, head turned a little further than the shoulders
+  const bone = n => { let b; g.traverse(o => { if (o.isBone && o.name === n) b = o; }); return b; }; const wp = n => { const b = bone(n); if (b) return b.getWorldPosition(V()); const h = bounds(meshes, /Head/), c = h.getCenter(V()), sg = /LEye|LMouth/.test(n) ? 1 : /REye|RMouth/.test(n) ? -1 : 0; return V(c.x + sg * .03, h.min.y + (h.max.y - h.min.y) * (/Eye/.test(n) ? .47 : .2), h.max.z - .02); };
+  const eL = wp('Bip01_LEye'), eR = wp('Bip01_REye'), fwd = V().subVectors(eL, eR).cross(V(0, 1, 0)).normalize(); if (fwd.z < 0) fwd.negate();
+  g.rotation.y = -Math.atan2(fwd.x, fwd.z); g.updateMatrixWorld(true);
+  const hb = bounds(meshes, /Head|Eye|Mouth|Cheek|Brow|Jaw|Lip|Nose|Mass|Can|Tong/), e1 = wp('Bip01_LEye'), e2 = wp('Bip01_REye'), eye = e1.clone().add(e2).multiplyScalar(.5), W = Math.abs(e1.x - e2.x);
+  const nudge = (n, x, y, z) => { const b = bone(n); if (!b) return; const w = b.getWorldPosition(V()).add(V(x / 1000, y / 1000, z / 1000)); b.position.copy(b.parent.worldToLocal(w)); b.updateMatrixWorld(true); };
+  const X = { frown: 1, squint: 1, smile: 0, lift: 0, ...spec.face };
+  for (const [S, sg] of [['L', 1], ['R', -1]]) { nudge(`Bip01_${S}InnerEyebrow`, -1.5 * sg * X.frown, -3.4 * X.frown + 4 * X.lift, .6); nudge(`Bip01_${S}OuterEyebrow`, 0, .8 * X.frown + 3 * X.lift, 0); nudge(`Bip01_${S}EyeBlinkTop`, 0, -1.5 * X.squint, 0); nudge(`Bip01_${S}EyeBlinkBottom`, 0, .9 * X.squint, 0); nudge(`Bip01_${S}MouthCorner`, 2.5 * sg * X.smile, 4 * X.smile, -1 * X.smile); }
+  nudge('Bip01_MMiddleEyebrow', 0, -2.4 * X.frown, .5);
+  const turn = new T.Group(); s.add(turn); const head = V(eye.x, eye.y, eye.z - .075);
+  // props hang from the head
+  const props = new T.Group(); s.add(props);
+  const crownY = hb.max.y, headW = Math.min(.19, hb.max.x - hb.min.x), headD = .22;
+  if (spec.hat === 'fedora' || spec.hat === 'porkpie') {
+    const h = tint(await model(spec.hat), 1, .34, .95), b = new T.Box3().setFromObject(h), z = b.getSize(V()); const k = .335 / Math.max(z.x, z.z) * (spec.hatScale || 1) * (headW / .175); const p = new T.Group(); h.scale.multiplyScalar(k); h.position.sub(b.getCenter(V()).setY(b.min.y).multiplyScalar(k));
+    p.add(h); h.rotation.y = rad(spec.hatYaw || 0); p.position.set(head.x, crownY - .128 + (spec.hatUp || 0), head.z + .005 + (spec.hatFwd || 0)); p.rotation.set(rad(6), 0, rad(spec.tilt || 0)); props.add(p);
+  } else if (spec.hat === 'cap') {
+    const c = cap(), p = new T.Group(); c.scale.setScalar(Math.min(headW, .175) * .56 * (spec.hatScale || 1)); p.add(c); p.position.set(head.x, crownY - .092 + (spec.hatUp || 0), head.z - .012 + (spec.hatFwd || 0)); p.rotation.set(rad(7), 0, rad(spec.tilt || 0)); props.add(p);
+  }
+  if (spec.glasses) { const m = await model('spectacles'), b = new T.Box3().setFromObject(m), z = b.getSize(V()), k = (W * 2.18) / z.x; m.scale.multiplyScalar(k); m.position.sub(b.getCenter(V()).setZ(b.max.z).multiplyScalar(k)); const p = new T.Group(); p.add(m); p.position.set(eye.x, eye.y - .004 + (spec.glUp || 0), eye.z + .036 + (spec.glFwd || 0)); p.rotation.x = rad(3);
+    m.traverse(o => { if (o.isMesh) { const n = o.material.clone(); if (n.transparent || n.opacity < 1 || n.transmission > 0) { n.transmission = 0; n.transparent = true; n.opacity = .1; n.color.set(0x9aa4b0); n.roughness = .1; } else { n.color.set(0x111111); n.map = null; n.metalness = .4; n.roughness = .35; o.castShadow = true; } o.material = n; } }); props.add(p); }
+  if (spec.cig) { const c = new T.Group(), mk = (r1, l, col, em) => new T.Mesh(new T.CylinderGeometry(r1, r1, l, 12), new T.MeshStandardMaterial({ color: col, emissive: em || 0, emissiveIntensity: 6 })); const w = mk(.0036, .055, 0xe9e3d6), t = mk(.0037, .006, 0x552200, 0xff5a10); w.position.y = .0275; t.position.y = .057; c.add(w, t); const lip = wp('Bip01_MBottomLip'), m = wp(spec.yaw > 0 ? 'Bip01_LMouthCorner' : 'Bip01_RMouthCorner'); c.position.copy(lip).lerp(m, .45); c.position.z += .012; c.rotation.set(rad(78), 0, rad(spec.yaw > 0 ? -24 : 24)); props.add(c); }
+  // hair above the hatband stays under the hat
+  if (spec.hat) { const y = props.children[0].position.y + .012; for (const m of meshes) for (const x of [].concat(m.material)) { x.clippingPlanes = [new T.Plane(V(0, -1, 0), y)]; x.clipShadows = false; } }
+  // yaw the whole sitter: camera stays put
+  for (const o of [g, props]) { const piv = V(head.x, 0, head.z), a = rad(spec.yaw || 0); const q = new T.Matrix4().makeTranslation(piv).multiply(new T.Matrix4().makeRotationY(a)).multiply(new T.Matrix4().makeTranslation(piv.clone().negate())); o.applyMatrix4(q); }
+  s.updateMatrixWorld(true);
+  const side = (spec.yaw || 0) >= 0 ? 1 : -1, C = new T.Color(color), at = head.clone();
+  const lamp = (col, I, x, y, z, ang, sh) => { const l = new T.SpotLight(col, I, 0, ang, .5, 2); l.position.set(at.x + x, at.y + y, at.z + z); l.target.position.copy(at).add(V(0, -.08, 0)); s.add(l, l.target); if (sh) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.0004; l.shadow.normalBias = .004; l.shadow.radius = 3; l.shadow.camera.near = .3; l.shadow.camera.far = 5; } return l; };
+  if (!evil) {
+    lamp(0xfff1dc, 13, side * 1.35, .75, .85, .5, true);              // key, from where the face points
+    lamp(0xbcc8e0, 1.1, -side * 1.0, .0, 1.3, .6);                     // a whisper of fill
+    s.add(new T.HemisphereLight(0x8890a0, 0x101010, .22));
+    lamp(C, 60, -side * .9, .45, -1.0, .6, true); lamp(C, 34, side * 1.1, .5, -1.1, .6);   // coloured rims, both edges
+  } else { lamp(C, 60, -.95, .35, -.9, .7); lamp(C, 50, .95, .4, -.95, .7); lamp(C, 3, 0, -1.1, .9, .7); }
+  // The Word has no eyes, only what's behind them
+  if (evil) for (const sgn of [-1, 1]) { const m = new T.Mesh(new T.SphereGeometry(1, 24, 12), new T.MeshBasicMaterial({ color: new T.Color(9, .35, .35), toneMapped: false })); const p = V(eye.x + sgn * W * .5, eye.y + .001, eye.z + .017); const a = rad(spec.yaw || 0), dx = p.x - head.x, dz = p.z - head.z; m.position.set(head.x + dx * Math.cos(a) + dz * Math.sin(a), p.y, head.z - dx * Math.sin(a) + dz * Math.cos(a)); m.scale.set(.0125, .0033, .004); m.rotation.z = sgn * .16; s.add(m); }
+  const eyeW = eye.clone(); { const a = rad(spec.yaw || 0), dx = eye.x - head.x, dz = eye.z - head.z; eyeW.set(head.x + dx * Math.cos(a) + dz * Math.sin(a), eye.y, head.z - dx * Math.sin(a) + dz * Math.cos(a)); }
+  const out = {};
+  const take = async (w, h, cam, bg, q = .86) => { r.setSize(w * SS, h * SS, false); cam.aspect = w / h; cam.updateProjectionMatrix(); s.background = null; r.setClearColor(0, 0); r.render(s, cam);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; if (bg) bg(x, w, h);
+    if (evil) { x.filter = 'blur(9px)'; x.globalCompositeOperation = 'source-over'; } x.filter = 'none'; x.drawImage(r.domElement, 0, 0, w, h);
+    if (evil) { x.globalCompositeOperation = 'lighter'; const gl = document.createElement('canvas'); gl.width = w; gl.height = h; const y = gl.getContext('2d'); y.filter = `brightness(.8) contrast(3) blur(${Math.round(w / 90)}px)`; y.drawImage(r.domElement, 0, 0, w, h); x.globalAlpha = .55; x.drawImage(gl, 0, 0); }
+    return new Promise(ok => c.toBlob(b => ok(b), 'image/webp', q)); };
+  const big = spec.crop || 1, cam = new T.PerspectiveCamera(17, 1, .1, 20), hatPad = spec.hat ? .035 : 0; cam.position.set(head.x, head.y - .04, head.z + 1.92 * big); cam.lookAt(head.x, head.y - .125 * big + hatPad, head.z);
+  out.bust = await take(660, 780, cam);
+  const ec = new T.PerspectiveCamera(4.5, 1, .1, 20); const cs = evil ? .8 : 1; ec.position.set(eyeW.x * .6 + head.x * .4, eye.y - .01, eye.z + 1.0 * cs); ec.lookAt(eyeW.x * .6 + head.x * .4, eye.y + .004, eye.z);
+  const back = (x, w, h) => { x.fillStyle = '#050506'; x.fillRect(0, 0, w, h); const gr = x.createLinearGradient(0, 0, w, 0), k = `#${C.getHexString()}`; gr.addColorStop(0, '#000'); gr.addColorStop(.5, k); gr.addColorStop(1, '#000'); x.globalAlpha = .5; x.fillStyle = gr; x.fillRect(0, 0, w, h); x.globalAlpha = .25; x.fillStyle = '#000'; for (let i = -h; i < w; i += 11) { x.beginPath(); x.moveTo(i, h); x.lineTo(i + h, 0); x.lineTo(i + h + 4, 0); x.lineTo(i + 4, h); x.fill(); } x.globalAlpha = 1; };
+  out.eyes = await take(1600, 240, ec, back, .82);
+  await fetch(`/pub/assets/cast/${key}.webp`, { method: 'POST', body: out.bust }); await fetch(`/pub/assets/cast/${key}-eyes.webp`, { method: 'POST', body: out.eyes });
+  s.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); } } });
+  return [out.bust.size >> 10, out.eyes.size >> 10, hb.max.x - hb.min.x, W].map(v => +(+v).toFixed(3)).join(' ');
+};
+window.ok = 1;
+</script>

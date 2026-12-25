@@ -2,9 +2,12 @@ import { sleep, SKIP } from '../core/timing.js';
 import { $ } from '../core/dom.js';
 import { AU, SFX_WAIT } from '../audio/audio.js';
 import { RAIN } from '../fx/rain.js';
-import { getSet } from '../art/sets/index.js';
+import { getSet, setName } from '../content/sets.js';
+import { LIVE } from '../three/live.js';
+import { portraitURL, eyesURL } from '../art/cast.js';
 import { parseScript, condOK, fill } from '../script/parser.js';
 import { C, blackIn, lit, hideText, flashFx, shake, setScene, setMood, cutToBlack } from './stage.js';
+import { CAST } from '../content/cast.js';
 import { narrate, say } from './text.js';
 import { cutin, heavy, versus, card, stamp, paper, clue, legend } from './effects.js';
 
@@ -26,7 +29,7 @@ async function runLine(raw, ctx) {
       case 'black': hideText(); return blackIn(900);
       case 'shake': return shake();
       case 'flash': flashFx(); return sleep(300);
-      case 'lightning': await lit(); flashFx(.85); await sleep(140); flashFx(.6); await sleep(500); AU.play('thunder'); return sleep(700);
+      case 'lightning': await lit(); LIVE.lightning(); flashFx(.85); await sleep(140); flashFx(.6); await sleep(500); AU.play('thunder'); return sleep(700);
       case 'heart': AU.play('heart'); C.vig.classList.remove('pulse'); void C.vig.offsetWidth; C.vig.classList.add('pulse'); return sleep(1300);
       case 'rain': RAIN.set(arg); AU.setRain(arg, getSet(C.set).indoor); return;
       case 'sting': AU.play('sting', arg || undefined); return sleep(300);
@@ -43,7 +46,7 @@ async function runLine(raw, ctx) {
       case 'legend': return legend();
       case 'tight': C.el.classList.add('tight'); return sleep(600);
       case 'loose': C.el.classList.remove('tight'); return;
-      case 'push': if (C.front) C.front.classList.add('push'); return;
+      case 'push': LIVE.push(); if (C.front) C.front.classList.add('push'); return;
     }
     return;
   }
@@ -83,6 +86,10 @@ export function skipNow() {
 }
 const endSkip = () => { P.skipping = SKIP.on = AU.quiet = false; P.skippable = false; skipBtn.hidden = true; };
 
+// Fetches the faces a script will need, so nobody speaks before they've arrived.
+const met = new Set();
+function faces(segs) { for (const { src } of segs) for (const [, eye, key] of src.matchAll(/^[^>\n]*?(?:(!!@)|\b)([A-Z]{3,})(?=:|\s)/gm)) { const u = (eye ? eyesURL : portraitURL)(key); if (CAST[key] && !met.has(u)) { met.add(u); new Image().src = u; } } }
+
 // Takes over the screen, plays the segments, then hands back to the board.
 // segments: a script string, or [{ id, src }] (roadmap T3).
 // opts: { skip(id) → 'ask' | 'auto' | false, onStart(id) before each segment plays, onSegment(id) after each one finishes }.
@@ -90,7 +97,8 @@ export async function play(segments, ctx, opts = {}) {
   const segs = typeof segments === 'string' ? [{ id: null, src: segments }] : segments.filter(Boolean);
   C.black.style.transition = 'none'; C.black.style.opacity = 1; C.blackOn = true; hideText();
   C.el.classList.remove('tight'); C.el.dataset.mood = 'noir'; C.fx.innerHTML = '';
-  C.el.hidden = false; RAIN.attach($('#crain')); await sleep(400);
+  C.el.hidden = false; RAIN.attach($('#crain')); LIVE.enter();
+  C.ahead = segs.flatMap(s => [...s.src.matchAll(/^[^>\n]*?@set\s+(\w+)/gm)].map(m => setName(m[1]))); LIVE.prefetch(C.ahead.slice(0, 2)); AU.prefetch(C.ahead); faces(segs); await sleep(400);
   try {
     for (const seg of segs) {
       opts.onStart?.(seg.id);
@@ -107,6 +115,6 @@ export async function play(segments, ctx, opts = {}) {
     }
   } finally { endSkip(); }
   hideText(); await blackIn(1000);
-  C.el.hidden = true; C.fx.innerHTML = ''; C.bgA.innerHTML = C.bgB.innerHTML = ''; C.front = null;
-  RAIN.attach($('#rain')); RAIN.set('light'); AU.setRain('window', 1); AU.amb('board');
+  C.el.hidden = true; C.fx.innerHTML = ''; C.bgA.innerHTML = C.bgB.innerHTML = ''; C.front = C.ahead = null; LIVE.leave();
+  RAIN.attach($('#rain')); RAIN.set('window'); AU.setRain('window', 1); AU.amb('board');
 }

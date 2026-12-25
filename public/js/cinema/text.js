@@ -1,7 +1,7 @@
 import { clamp } from '../core/util.js';
 import { SPEED, TEXT, sleep } from '../core/timing.js';
 import { AU } from '../audio/audio.js';
-import { bust } from '../art/portraits.js';
+import { portrait } from '../art/cast.js';
 import { CAST } from '../content/cast.js';
 import { C, lit } from './stage.js';
 
@@ -27,12 +27,12 @@ export async function narrate(text) {
   await typeInto(C.narr, text, 27, false); await sleep(holdFor(text));
 }
 export async function say(key, text) {
-  await lit(); const who = CAST[key] || { name: key, color: '#cfc7b6', bust: {} };
+  await lit(); const who = CAST[key] || { name: key, color: '#cfc7b6' };
   if (C.narr.classList.contains('on')) { C.narr.classList.remove('on'); await sleep(220); }
   if (C.speaker !== key) {
     C.dlg.classList.remove('on', 'enter'); await sleep(C.speaker ? 200 : 0);
     C.dlg.style.setProperty('--c', who.color);
-    C.portrait.innerHTML = bust(Object.assign({ color: who.color }, who.bust));
+    C.portrait.innerHTML = portrait(key);
     C.dname.textContent = who.name; C.dtext.innerHTML = '';
     if (key === 'WORD') AU.play('sting', 'word');   // the Editor's voice comes in over a dark swell (at most every 20 s)
     void C.dlg.offsetWidth; C.dlg.classList.add('on', 'enter'); C.speaker = key; AU.duck(true); await sleep(320);
