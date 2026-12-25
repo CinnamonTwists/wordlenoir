@@ -674,7 +674,7 @@ What each roadmap step changed, newest first. Details live in the sections above
 
 | Date | Step | Branch | What changed |
 |---|---|---|---|
-| 2026-12-24 | 3D and recorded sound | `3d-noir` | Every location rebuilt in 3D from open-licensed models, with rendered stills as first frame and fallback; an interactive 3D main menu; rendered portraits for the whole cast; a Graphics setting; recorded music, effects and ambience behind the same names; generated credits (CREDITS.md, credits.html). The SVG art and the synthesizer are gone. e2e runs in parallel parts (22 scenarios). Not yet merged. |
+| 2026-12-24 | 3D and recorded sound | `3d-noir` | Every location rebuilt in 3D from open-licensed models, with rendered stills as first frame and fallback; an interactive 3D main menu; rendered portraits for the whole cast; a Graphics setting; recorded music, effects and ambience behind the same names; generated credits (CREDITS.md, credits.html). The SVG art and the synthesizer are gone. e2e runs in parallel parts (22 scenarios). Merged and deployed to wordlenoir.com. |
 | 2026-10-04 | Mobile polish (1.0.1) | `mobile-polish` | css/mobile.css: brighter, less crushed grading and a soft fill light on small screens; portrait framing of every set; a stacked versus screen on portrait phones (the busts used to be cut off); a side-by-side board on landscape phones (the keyboard used to fall off the bottom). A mobile e2e scenario (21 in all). |
 | 2026-10-04 | **1.0 release** | `main` | Steps 1–10 pushed to `main` and deployed to wordlenoir.com, tagged `v1.0`. Remaining work is the to-do list in §2.6. |
 | 2026-10-04 | 10: T9 | `step-10-audio` | Audio expansion. Every sound by name (`AU.play/music/amb`); `audio/` split into synth, foley, SFX, stings, beds, music. Ambience beds for every set (and the board, whose clock comes up for the last suspect). A procedural jazz band scheduled on AudioContext time: calm/tense/hope/dread loops, the bar's jukebox, the apartment's radio, the station's big band, a title theme, four ending themes; crossfades and ducking. Sting library (`word`, `hope`, `stamp`) and `~sting`/`~music`/`~amb`. New SFX (the phone, a typewriter for `~paper`, handcuffs on a win, foley cues). `npm run levels` measures everything offline. 40 unit tests, 20 e2e scenarios. Approved by ear. **This completes the roadmap (T1–T10, F1–F4).** |
@@ -1206,3 +1206,8 @@ pushing `main` deploys. When one lands, tick it here and add a change-log row.
 - [ ] **4. Difficulty tiers (B1).** Word rarity and repeated letters, as a Random Case setting and a per-chapter ramp.
 - [ ] **5. Generated scenes (B2).** A generator that writes plain JS packs in the F2 format (no build step).
 - [ ] **6. Server features (B3).** Cloud saves, a daily case, leaderboards: a Worker script (`main` in `wrangler.jsonc`) plus KV/D1.
+- [ ] **7. Listen to the recorded sound.** Every recording was chosen from its description, timing, spectrum and measured loudness, not by ear. Swap any in
+      `tools/assets/sounds.mjs`; a volume is one number in `LEVEL` (`audio/sfx.js`), `BEDS` or `LOOPS`.
+- [ ] **8. Try the 3D version on real phones.** Only emulated screens were tested: check speed, heat, and that music starts on an iPhone.
+- [ ] **9. Two unexplained e2e failures (2026-12-24).** One full run failed "3D: the office…", another "transfer: export…"; the messages weren't kept, and
+      neither came back in 9 more full runs. A failure now prints the game's state: start from that line if one returns.
