@@ -636,11 +636,12 @@ test('save: blocked storage warns and still plays', async () => {
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await reload();
   }
 });
-test('3D: the office at normal speed: tags sit on their objects, clicking an object works, scenes go live, and Still pictures turns it all off', async () => {
+test('3D: the office at normal speed: tags sit on their objects, clicking an object works, scenes go live, Still pictures turns it all off, and the 3D switch and the slow question work', async () => {
   await ev(`NOIR.speed = 1; NOIR.LIVE.home('street')`);
   for (let i = 0; i < 400 && !await ev('NOIR.LIVE.on'); i++) { await wait(50); if (await ev(`NOIR.LIVE.quality() === 'still'`)) { await ev('NOIR.speed = 400'); return 'SKIPPED: no graphics card here'; } }
   await ev(`NOIR.setting('graphics', 'high'), 0`);   // Automatic drops to still pictures on a slow frame rate, and the other parts are running beside this one
   await until(`NOIR.LIVE.name === 'street'`, 'the title street in 3D'); await toMenu();
+  await until(`!document.querySelector('#v3dLoad').hidden || NOIR.HUB.live`, 'the menu to say the office is loading');
   await until(`NOIR.HUB.live && document.documentElement.classList.contains('hub')`, 'the office in 3D'); await wait(1500);
   const tags = await ev(`[...document.querySelectorAll('#menu .item')].map(b => { const r = b.getBoundingClientRect(); return { id: b.id, x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width }; })`);
   for (const t of tags) if (!t.w || t.x < 0 || t.y < 0 || t.r > 1280 || t.b > 800) throw new Error(`tag off screen: ${JSON.stringify(t)}`);
@@ -657,7 +658,13 @@ test('3D: the office at normal speed: tags sit on their objects, clicking an obj
   await until(`NOIR.HUB.live`, 'the office to come back'); const fps = await ev('NOIR.LIVE.engine.scale');
   await ev(`NOIR.setting('graphics', 'still')`); await until(`!NOIR.LIVE.on && !document.documentElement.classList.contains('hub') && !document.querySelector('#live')`, 'the flat menu');
   await click('#mDossier'); await until(`NOIR.screen === 'dossier'`, 'the dossier from the flat menu'); await click('#doBack');
-  await ev(`NOIR.setting('graphics', 'auto'); NOIR.speed = 400`);
+  // the switch on the menu, and the question when it's too slow (3D is never turned off without asking)
+  await click('#v3dBtn'); await until(`NOIR.LIVE.status === 'loading' && !document.querySelector('#v3dLoad').hidden && getComputedStyle(document.querySelector('.folder')).visibility === 'hidden'`, 'the wait for the office');
+  await until('NOIR.HUB.live', 'the office after switching 3D on');
+  await ev(`NOIR.setting('graphics', 'auto'); (async () => { for (let i = 0; i < 200 && !NOIR.LIVE.engine?.low; i++) { NOIR.LIVE.engine?.onSlow(); await new Promise(r => setTimeout(r, 50)); } NOIR.LIVE.engine.onSlow(); })()`);
+  await until(`!document.querySelector('#slow3d').hidden`, 'the question about slow 3D'); await click('#slowOff');
+  await until(`!NOIR.LIVE.on && NOIR.LIVE.status === 'off' && document.querySelector('#slow3d').hidden && document.querySelector('#v3dBtn').getAttribute('aria-checked') === 'false'`, '3D to be off');
+  await ev(`NOIR.speed = 400; NOIR.setting('graphics', 'auto')`);
   return `resolution scale ${fps}`;
 });
 for (let i = 1; i <= CASES; i++) test(`random case ${i}/${CASES}`, async () => {

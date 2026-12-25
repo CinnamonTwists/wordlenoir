@@ -70,7 +70,21 @@
       <button class="item" id="mSettings"><span class="t">Settings</span><span class="s">Sound, text speed, accessibility, data.</span></button>
     </nav>
   </div>
+  <div class="v3d">
+    <button type="button" id="v3dBtn" role="switch" aria-checked="true" aria-describedby="v3dNote" hidden>3D <b>On</b></button>
+    <p id="v3dNote" role="status" hidden></p>
+  </div>
+  <div id="v3dLoad" hidden>
+    <p role="status">Setting up the office in 3D</p>
+    <i aria-hidden="true"></i>
+    <button type="button" id="v3dSkip">Play without 3D</button>
+  </div>
 </section>
+
+<div id="slow3d" role="alertdialog" aria-labelledby="slowT" hidden>
+  <p id="slowT">3D is running slowly on this device.</p>
+  <button type="button" id="slowOff">Turn 3D off</button><button type="button" id="slowKeep">Keep it</button>
+</div>
 
 <section id="chapters" class="screen" hidden aria-labelledby="chH">
   <div class="folder wide">

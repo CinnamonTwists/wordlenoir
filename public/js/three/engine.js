@@ -8,6 +8,9 @@ import { BUILDERS } from './sets/index.js';
 //   show(name, vars, { fade })  cross-fades to a location (it must have been load()ed)   ·   load(name)  builds one in the background
 const KEEP = { high: 4, low: 2 };   // how many built locations stay in memory, besides the pinned one (the room behind the game)
 
+// Tells f how much of what's been asked for has arrived (0 to 1).
+export const progress = f => { T.DefaultLoadingManager.onProgress = (url, done, total) => f(done / total); };
+
 export class Engine {
   constructor(canvas, { quality = 'high' } = {}) {
     this.canvas = canvas; this.low = quality === 'low'; this.sets = new Map(); this.cur = null; this.on = false; this.fade = 0; this.fadeLen = 1; this.pointer = { x: 0, y: 0, sx: 0, sy: 0 }; this.reduced = false; this.push = 0; this.pushTo = 0; this.stamp = 0; this.gain = this.gainTo = 1; this.flash = 0; this.cap = 0; this.pin = null; halve(this.low);
@@ -43,12 +46,18 @@ export class Engine {
       track(e.keys); try { build(k); } finally { track(null); }
       k.name = name; k.root.environment = this.env; k.root.environmentIntensity = k.envI ?? .22; await k.ready();
       k.view = new T.PerspectiveCamera(k.cam.fov, 1.78, .05, 400); this.aim(k, 0);
-      const mask = this.r.toneMapping; await this.r.compileAsync(k.root, k.view); this.r.toneMapping = mask;
+      await this.compile(k);
       const seen = new Set(); k.root.traverse(o => { for (const m of [].concat(o.material || [])) for (const q in m) if (m[q]?.isTexture) seen.add(m[q]); });
       let n = 0; for (const t of seen) { if (this.lost) break; this.r.initTexture(t); if (++n % 4 === 0) await new Promise(r => setTimeout(r)); }
       e.k = k; this.evict(); return k;
     })().catch(err => { this.sets.delete(name); throw err; });
     return e.p;
+  }
+  // Prepares the shaders in the background. A shader depends on what it draws into, so this must match draw(): the composer's buffer, and the
+  // clipped pass for a floor's reflection. Prepared for the screen instead, they'd all be built again on the first frame, freezing the page for seconds.
+  async compile(k) {
+    const r = this.r, into = (rt, planes) => { const was = r.getRenderTarget(), cl = r.clippingPlanes; r.setRenderTarget(rt); r.clippingPlanes = planes; try { return r.compileAsync(k.root, k.view); } finally { r.setRenderTarget(was); r.clippingPlanes = cl; } };
+    await into(this.comp.renderTarget1, []); if (k.mirror && !this.low && !this.lost) await into(k.mirror.rt, [new T.Plane(new T.Vector3(0, 1, 0), 0)]);
   }
   ready(name) { return this.sets.get(name)?.k || null; }
   evict() {

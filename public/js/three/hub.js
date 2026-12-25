@@ -59,7 +59,7 @@ function frame(k, dt) {
 LIVE.onShow = k => { if (k.name !== 'hub') { kit = null; light(true); requestAnimationFrame(layout); return; } if (kit !== k) { kit = k; open = {}; toys = {}; } k.pose = pose; snap = true; cam = null; over = null; light(true); requestAnimationFrame(layout); };
 LIVE.onFrame = frame;
 const light = now => { const E = LIVE.engine; if (!E) return; E.gainTo = kit && view === 'board' ? .42 : 1; if (now) E.gain = E.gainTo; };
-const layout = () => { const v = live(); html.classList.toggle('hub', v); if (!v) { for (const b of menu.querySelectorAll('.item')) b.style.left = b.style.top = ''; point(null); } };
+const layout = () => { const v = live(); html.classList.toggle('hub', v); if (!v) { for (const b of menu.querySelectorAll('.item')) b.style.left = b.style.top = ''; point(null); } HUB.onLayout?.(); };
 LIVE.whenShown(() => requestAnimationFrame(layout)); LIVE.whenHidden(layout);
 
 // ---------- the mouse ----------
@@ -95,7 +95,7 @@ function toy(id) {
 let turn = 0;
 const at = v => { view = v; html.dataset.at = v; };
 export const HUB = {
-  get live() { return live(); }, get busy() { return busy; }, onMug: null,
+  get live() { return live(); }, get busy() { return busy; }, onMug: null, onLayout: null,
   go(v) {
     turn++; busy = false; menu.classList.remove('using'); point(null); const E = LIVE.engine;
     if (E) E.cap = v === 'board' ? 30 : 0; if (view === v) return; if (live() && E.reduced) { E.dissolve(.35); snap = true; } at(v); light();
