@@ -21,8 +21,11 @@ http.createServer(async (req, res) => {
   try {
     if ((await fs.stat(file)).isDirectory()) file = path.join(file, 'index.html');
     const body = await fs.readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(body);
+    // audio elements seek with range requests, which Cloudflare answers too
+    const r = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), a = r && +r[1], z = r && Math.min(r[2] ? +r[2] : Infinity, body.length - 1);
+    if (r && a <= z) { res.writeHead(206, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${z}/${body.length}` }); res.end(body.subarray(a, z + 1)); }
+    else { res.writeHead(200, { 'Accept-Ranges': 'bytes', 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(body); }
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }

@@ -2,7 +2,8 @@ import { sleep, VT, SPEED, setSpeed } from './core/timing.js';
 import { $ } from './core/dom.js';
 import { AU } from './audio/audio.js';
 import { RAIN, startRain, startGrain } from './fx/rain.js';
-import { SETS } from './art/sets/index.js';
+import { LIVE, still } from './three/live.js';
+import { HUB } from './three/hub.js';
 import { play, skipNow } from './cinema/player.js';
 import { parseScript, MISSING } from './script/parser.js';
 import { S, DEBUG, setMode } from './game/state.js';
@@ -41,23 +42,23 @@ const saveWarning = () => { if (!store.status.persistent) toast(NO_SAVE[store.st
 store.onStatus(() => { if (screen() !== 'title') saveWarning(); });
 
 startRain(); startGrain(); attachKeyboard();
-$('#backdrop').innerHTML = SETS.street.draw({});
+LIVE.home('street'); LIVE.prefetch(['hub']);   // the menu's room is built while the title is up
 RAIN.attach($('#rain')); RAIN.set('heavy');
 buildSettings();
 
 // ---------- screens ----------
 let backdrop = 'street';
 function setBackdrop(name) {
-  if (backdrop === name) return; backdrop = name;
-  $('#backdrop').innerHTML = SETS[name].draw({}); $('#backdrop').className = name === 'office' ? 'dim' : 'title';
+  LIVE.home(name, { reached: store.get('story.reached') });
+  if (backdrop !== name) $('#backdrop .pic').innerHTML = still(name); backdrop = name;
 }
 const overlaysOff = () => { answer(false); for (const id of ['#pause', '#report', '#notes']) $(id).hidden = true; };
-onShow('menu', () => { overlaysOff(); setBackdrop('street'); RAIN.set('heavy'); AU.setRain('heavy', 0); AU.amb('street'); AU.music('title'); document.body.className = ''; refreshMenu(RandomMode.stats()); });
-onShow('settings', () => syncSettings());
-onShow('game', () => { setBackdrop('office'); RAIN.set('light'); AU.setRain('window', 1); AU.amb('board'); });
+onShow('menu', () => { overlaysOff(); $('#backdrop').className = 'room'; HUB.go('menu'); setBackdrop('hub'); RAIN.set('window'); AU.setRain('window', 1); AU.amb('office'); AU.music('title'); document.body.className = ''; refreshMenu(RandomMode.stats()); });
+onShow('settings', () => { HUB.go('mSettings'); syncSettings(); });
+onShow('game', () => { $('#backdrop').className = 'dim'; HUB.go('board'); setBackdrop('hub'); RAIN.set('window'); AU.setRain('window', 1); AU.amb('board'); });
 
 $('#startBtn').addEventListener('click', async () => {
-  AU.init(); applySettings(); AU.setRain('heavy', 0); AU.amb('street'); AU.play('riff');
+  AU.init(); applySettings(); AU.setRain('heavy', 0); AU.amb('street'); AU.music('title');
   $('#title').style.transition = 'opacity .9s'; $('#title').style.opacity = 0; await sleep(900);
   show('menu'); saveWarning();
 });
@@ -80,7 +81,7 @@ initMenu({
       const ok = await ask({ title: 'Start over?', text: `Your run is at chapter ${ch}, "${chapterInfo(Math.min(ch, 10)).title}". Starting over closes that record for good. Endings, best results and the dossier are kept.`, yes: 'Start over', no: 'Keep my run' });
       if (!ok) return;
     }
-    newGame();
+    return newGame();
   },
   onChapters: () => { show('chapters'); },
   onDossier: () => { show('dossier'); },
@@ -91,12 +92,12 @@ initMenu({
     const drop = await ask({ title: 'Drop this case?', text: 'The word walks free. Nobody will ever know what it was. Except you. It goes in the books as a cold case.', yes: 'Drop it', no: 'Keep digging' });
     if (!drop) return continueCase();
     const ans = dropSaved(RandomMode); if (ans) toast(`It was ${ans.toUpperCase()}. It always will be.`);
-    openRandom();
+    return openRandom();
   },
   onSettings: () => show('settings')
 });
-onShow('chapters', () => renderChapters(n => startReplay(n), k => replayEnding(k)));
-onShow('dossier', () => renderDossier());
+onShow('chapters', () => { HUB.go('mChapters'); renderChapters(n => startReplay(n), k => replayEnding(k)); });
+onShow('dossier', () => { HUB.go('mDossier'); renderDossier(); });
 $('#chBack').addEventListener('click', () => show('menu'));
 $('#doBack').addEventListener('click', () => show('menu'));
 $('#doPrev').addEventListener('click', () => dossierStep(-1));
@@ -158,6 +159,7 @@ window.NOIR = {
   set speed(v) { setSpeed(v); }, get speed() { return SPEED; },
   get forceAnswer() { return DEBUG.forceAnswer; }, set forceAnswer(v) { DEBUG.forceAnswer = v; },
   get forceInf() { return DEBUG.forceInf; }, set forceInf(v) { DEBUG.forceInf = v; },
+  LIVE, HUB,                                                    // the 3D world: LIVE.name, LIVE.engine, HUB.live
   press, play, score, parseScript,
   get pack() { return getPack('random'); }, scene: sceneById,   // e.g. NOIR.play(NOIR.scene('rnd.core.1-0.02').s, { vars: {}, flags: {} })
   save: store,                                                  // NOIR.save.get() is the save document

@@ -2,6 +2,8 @@ import { $ } from '../core/dom.js';
 import { savedSummary } from '../game/game.js';
 import { RandomMode } from '../game/modes/random.js';
 import { campaignSummary } from './campaign.js';
+import { screen } from './screens.js';
+import { HUB } from '../three/hub.js';
 
 // Main menu (roadmap T2): a case-file folder. refreshMenu() runs every time the menu is shown, so Continue and the record line
 // always match the save. Continue offers the story run first, then an open Random Case.
@@ -9,7 +11,10 @@ import { campaignSummary } from './campaign.js';
 // handlers: { onContinue, onNewGame, onChapters, onRandom, onDossier, onSettings }
 export function initMenu(h) {
   for (const [id, fn] of [['#mContinue', h.onContinue], ['#mNewGame', h.onNewGame], ['#mChapters', h.onChapters], ['#mRandom', h.onRandom],
-    ['#mDossier', h.onDossier], ['#mSettings', h.onSettings]]) $(id).onclick = () => fn();
+    ['#mDossier', h.onDossier], ['#mSettings', h.onSettings]]) $(id).onclick = async () => {
+    const turn = await HUB.use(id.slice(1)); if (!turn) return;   // in 3D: lean in and do the thing first
+    try { await fn(); } finally { if (screen() === 'menu') HUB.done(turn); }   // still here (a "no" to a question): step back
+  };
 }
 
 // What Continue would pick up: { kind: 'story' | 'random', text } or null.

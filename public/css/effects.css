@@ -3,7 +3,7 @@
 /* cut-in */
 .cutin{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:0;overflow:hidden}
 .ci-eyes{height:clamp(90px,19vh,190px);transform:translateX(-110%) skewY(-5deg);transition:transform .32s cubic-bezier(.2,1.2,.3,1);border-top:4px solid var(--c);border-bottom:4px solid var(--c);box-shadow:0 0 0 6px #000;background:#000}
-.ci-eyes svg{width:100%;height:100%;display:block}
+.ci-eyes img{width:100%;height:100%;display:block;object-fit:cover;max-width:none}
 .ci-band{position:relative;transform:translateX(110%) skewY(-5deg);transition:transform .3s cubic-bezier(.2,1.2,.3,1) .08s;background:var(--blood);padding:clamp(8px,2vh,22px) 4vw;box-shadow:0 0 0 6px #000,0 0 0 9px var(--paper)}
 .ci-band::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 38px);animation:speed .3s linear infinite}
 @keyframes speed{to{background-position:-76px 0}}
@@ -29,9 +29,9 @@
 .vs-l{background:linear-gradient(120deg,#0b1d42,#02060f 70%);clip-path:polygon(0 0,58% 0,42% 100%,0 100%);transform:translateX(-100%)}
 .vs-r{background:linear-gradient(300deg,#5a0008,#0f0001 70%);clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%);transform:translateX(100%)}
 .versus.in .vs-half{transform:none}
-.vs-half svg{position:absolute;bottom:0;height:86%;width:auto}
-.vs-l svg{left:2%;filter:drop-shadow(-4px -2px 0 #7fb2ff) drop-shadow(0 0 30px #3a74d6)}
-.vs-r svg{right:2%;filter:drop-shadow(4px -2px 0 #ff4a4a) drop-shadow(0 0 30px #c0101c)}
+.vs-half img{max-width:none;position:absolute;bottom:0;height:86%;width:auto}
+.vs-l img{left:-1%;mask-image:linear-gradient(to top left,transparent 14%,#000 32%);filter:drop-shadow(0 0 26px #3a74d6)}
+.vs-r img{right:-1%;mask-image:linear-gradient(to top right,transparent 16%,#000 34%);filter:drop-shadow(0 0 26px #c0101c)}
 .vs-name{position:absolute;font-family:var(--f-impact);font-weight:900;font-size:clamp(26px,4.6vw,76px);line-height:.95;color:#fff;letter-spacing:.05em;text-shadow:5px 5px 0 #000;max-width:36vw;text-wrap:balance}
 .vs-l .vs-name{left:4vw;top:16vh}
 .vs-r .vs-name{right:4vw;bottom:16vh;text-align:right}

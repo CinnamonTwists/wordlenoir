@@ -1,0 +1,922 @@
+{
+ "music": {
+  "docks": {
+   "title": "Night on the Docks - Sax",
+   "len": 173.1,
+   "key": 0,
+   "keyName": "C minor",
+   "gain": 3.8
+  },
+  "riff": {
+   "title": "Night on the Docks - Sax",
+   "len": 8.1,
+   "key": 0,
+   "keyName": "C minor",
+   "gain": 1.9
+  },
+  "guy": {
+   "title": "I Knew a Guy",
+   "len": 166.9,
+   "key": 2,
+   "keyName": "D minor",
+   "gain": 3.6
+  },
+  "walking": {
+   "title": "Walking Along",
+   "len": 143.5,
+   "key": 4,
+   "keyName": "E minor",
+   "gain": 3.2
+  },
+  "dames": {
+   "title": "Dances and Dames",
+   "len": 146.8,
+   "key": 0,
+   "keyName": "C minor",
+   "gain": -4
+  },
+  "hardboiled": {
+   "title": "Hard Boiled",
+   "len": 165,
+   "key": 9,
+   "keyName": "A minor",
+   "gain": 1
+  },
+  "bass": {
+   "title": "Bass Walker",
+   "len": 161.5,
+   "key": 4,
+   "keyName": "E major",
+   "gain": -8.5
+  },
+  "vibes": {
+   "title": "Cool Vibes",
+   "len": 165,
+   "key": 0,
+   "keyName": "C minor",
+   "gain": 9.4
+  },
+  "aftermath": {
+   "title": "Aftermath",
+   "len": 165,
+   "key": 10,
+   "keyName": "Bb major",
+   "gain": 8.1
+  },
+  "layabout": {
+   "title": "No Good Layabout",
+   "len": 165,
+   "key": 7,
+   "keyName": "G major",
+   "gain": 1.8
+  },
+  "venice": {
+   "title": "Night in Venice",
+   "len": 165,
+   "key": 0,
+   "keyName": "C major",
+   "gain": -2.7
+  },
+  "swing": {
+   "title": "Hot Swing",
+   "len": 50.3,
+   "key": 0,
+   "keyName": "C minor",
+   "gain": 2.5
+  },
+  "justassoon": {
+   "title": "Just As Soon",
+   "len": 165,
+   "key": 4,
+   "keyName": "E minor",
+   "gain": 2.3
+  },
+  "heartbreaking": {
+   "title": "Heartbreaking",
+   "len": 96,
+   "key": 4,
+   "keyName": "E minor",
+   "gain": 11.2
+  },
+  "covert": {
+   "title": "Covert Affair",
+   "len": 165,
+   "key": 9,
+   "keyName": "A minor",
+   "gain": -4.7
+  },
+  "mystery": {
+   "title": "Comfortable Mystery",
+   "len": 165,
+   "key": 9,
+   "keyName": "A minor",
+   "gain": 12
+  }
+ },
+ "clips": {
+  "1005": {
+   "title": "RBH_Household_door squeak.wav",
+   "by": "RHumphries",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "door"
+   ]
+  },
+  "1013": {
+   "title": "RBH_Household_drip 01.wav",
+   "by": "RHumphries",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "drip"
+   ]
+  },
+  "2689": {
+   "title": "th_loud.wav",
+   "by": "Pingel",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "thunder"
+   ]
+  },
+  "3179": {
+   "title": "PassingCar01.wav",
+   "by": "Pingel",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "car"
+   ]
+  },
+  "10420": {
+   "title": "rustle.paper_Tear_11.aif",
+   "by": "batchku",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "paper"
+   ]
+  },
+  "10422": {
+   "title": "rustle.paper_Tear_3.aif",
+   "by": "batchku",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "rustle"
+   ]
+  },
+  "13981": {
+   "title": "29.wav",
+   "by": "adcbicycle",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "stamp"
+   ]
+  },
+  "16782": {
+   "title": "sw_thunder_01.wav",
+   "by": "jppi_Stu",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "thunder"
+   ]
+  },
+  "17057": {
+   "title": "single_thunder_clap.wav",
+   "by": "SpeedY",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "thunder"
+   ]
+  },
+  "17118": {
+   "title": "interior walla cafe voices dishes clinks.aif",
+   "by": "dcaudio",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "crowd"
+   ]
+  },
+  "17123": {
+   "title": "crowd small hall.wav",
+   "by": "cognito perceptu",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "hall"
+   ]
+  },
+  "17167": {
+   "title": "Cough01.wav",
+   "by": "LG",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "cough"
+   ]
+  },
+  "17515": {
+   "title": "20060329.match.01.wav",
+   "by": "dobroide",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "match"
+   ]
+  },
+  "17748": {
+   "title": "Match Light.wav",
+   "by": "Krisboruff",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "match"
+   ]
+  },
+  "18169": {
+   "title": "Footsteps on hard floor indoors.wav",
+   "by": "Jake Williams",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "step"
+   ]
+  },
+  "18825": {
+   "title": "buzz_002.wav",
+   "by": "futureprobe",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "buzz"
+   ]
+  },
+  "20069": {
+   "title": "Bell System Ringer Model 687A (8-70).wav",
+   "by": "FreqMan",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "ring"
+   ]
+  },
+  "20352": {
+   "title": "gunshot.wav",
+   "by": "cognito perceptu",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "gunshot"
+   ]
+  },
+  "23707": {
+   "title": "seagull.wav",
+   "by": "hazure",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "gull"
+   ]
+  },
+  "25037": {
+   "title": "20061105.gunshot.01.wav",
+   "by": "dobroide",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "gunshot"
+   ]
+  },
+  "25480": {
+   "title": "old telephone bell (british version).wav",
+   "by": "FreqMan",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "ring"
+   ]
+  },
+  "29707": {
+   "title": "PianoMood8.wav",
+   "by": "HerbertBoland",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "lament"
+   ]
+  },
+  "29950": {
+   "title": "BakelitePhoneDialing_.wav",
+   "by": "HerbertBoland",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "pickup"
+   ]
+  },
+  "32417": {
+   "title": "car_horn.wav",
+   "by": "KRAFTWERK2K1",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "horn"
+   ]
+  },
+  "32918": {
+   "title": "more glasses clinking.wav",
+   "by": "ToddBradley",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "clink"
+   ]
+  },
+  "33188": {
+   "title": "vibnot06.wav",
+   "by": "Komponist",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "vib"
+   ]
+  },
+  "45642": {
+   "title": "whislingwind.WAV",
+   "by": "stomachache",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "wind"
+   ]
+  },
+  "45654": {
+   "title": "Dun dun dun.wav",
+   "by": "Simon_Lacelle",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "drums"
+   ]
+  },
+  "46092": {
+   "title": "siren.wav",
+   "by": "IFartInUrGeneralDirection",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "siren"
+   ]
+  },
+  "47048": {
+   "title": "Single Typewriter Paper Yank.wav",
+   "by": "lonemonk",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "paper"
+   ]
+  },
+  "48980": {
+   "title": "Metal Door Slam_SoundSmith.wav",
+   "by": "Lunardrive",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "slam",
+    "clang"
+   ]
+  },
+  "50058": {
+   "title": "rain_session_13sec_2007.wav",
+   "by": "vibe_crc",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "rainHeavy"
+   ]
+  },
+  "52370": {
+   "title": "Clock Ticking.wav",
+   "by": "DJPhizz",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "tick"
+   ]
+  },
+  "54964": {
+   "title": "rain on window.wav",
+   "by": "Northern Rebel",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "rainWindow"
+   ]
+  },
+  "54973": {
+   "title": "crow1.wav",
+   "by": "davidworksonline",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "crow"
+   ]
+  },
+  "55041": {
+   "title": "boat_on_the_dock.wav",
+   "by": "suonidigenova",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "water"
+   ]
+  },
+  "55050": {
+   "title": "ferry_boat_engine_loop.wav",
+   "by": "suonidigenova",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "engine"
+   ]
+  },
+  "56064": {
+   "title": "violin tremolo C#3.aif",
+   "by": "ldk1609",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "swell"
+   ]
+  },
+  "56067": {
+   "title": "violin tremolo C3.aif",
+   "by": "ldk1609",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "swell"
+   ]
+  },
+  "58202": {
+   "title": "car horn.wav",
+   "by": "THE_bizniss",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "horn"
+   ]
+  },
+  "64089": {
+   "title": "phone_ pick_up_put_down.wav",
+   "by": "vtkproductions.com",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "hangup"
+   ]
+  },
+  "64457": {
+   "title": "lightSwitchClink.wav",
+   "by": "nicStage",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "switch"
+   ]
+  },
+  "66397": {
+   "title": "wood_knock.wav",
+   "by": "110110010",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "tile"
+   ]
+  },
+  "67352": {
+   "title": "Stapler_Hands_05.wav",
+   "by": "Simon_Lacelle",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "stamp"
+   ]
+  },
+  "68034": {
+   "title": "20090215.so.cold.here.wav",
+   "by": "dobroide",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "cough"
+   ]
+  },
+  "68697": {
+   "title": "HammerRadiator.wav",
+   "by": "mikaelfernstrom",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "knock"
+   ]
+  },
+  "69245": {
+   "title": "200903.pouring.01.wav",
+   "by": "dobroide",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "pour"
+   ]
+  },
+  "69652": {
+   "title": "old phone.wav",
+   "by": "yaranik",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "dial"
+   ]
+  },
+  "69841": {
+   "title": "Brasshit-01.wav",
+   "by": "Meutecee",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "brassLow"
+   ]
+  },
+  "69843": {
+   "title": "Brasshit-03.wav",
+   "by": "Meutecee",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "brassDark"
+   ]
+  },
+  "69844": {
+   "title": "Brasshit-04.wav",
+   "by": "Meutecee",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "brassSag"
+   ]
+  },
+  "69852": {
+   "title": "Brasshit-12.wav",
+   "by": "Meutecee",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "brassShort"
+   ]
+  },
+  "71136": {
+   "title": "HardEchoThud.aif",
+   "by": "HolyGhostParty",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "thud"
+   ]
+  },
+  "71778": {
+   "title": "Steam Whistle.mp3",
+   "by": "Bidone",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "whistle"
+   ]
+  },
+  "73265": {
+   "title": "ratchet_clicks_short.aif",
+   "by": "willc2_45220",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "cuffs"
+   ]
+  },
+  "73538": {
+   "title": "This_is_explosive.WAV",
+   "by": "Snipperbes",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "boom"
+   ]
+  },
+  "76828": {
+   "title": "Old telephone2.wav",
+   "by": "juskiddink",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "pickup"
+   ]
+  },
+  "78565": {
+   "title": "telephone.mp3",
+   "by": "Werra",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "ring"
+   ]
+  },
+  "79143": {
+   "title": "Keys.wav",
+   "by": "Razzvio",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "cuffs"
+   ]
+  },
+  "79599": {
+   "title": "ZvonBokala.wav",
+   "by": "telesik",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "clink"
+   ]
+  },
+  "83507": {
+   "title": "Metal door in MU 1.WAV",
+   "by": "bsumusictech",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "clang"
+   ]
+  },
+  "84418": {
+   "title": "hammer_2thuds.flac",
+   "by": "ignotus",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "tile",
+    "stamp"
+   ]
+  },
+  "85297": {
+   "title": "file0544 metal cabinet door.mp3",
+   "by": "smokeyvw",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "drawer"
+   ]
+  },
+  "87574": {
+   "title": "telephone.WAV",
+   "by": "elveto",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "hangup"
+   ]
+  },
+  "94133": {
+   "title": "SqueakyClick1.wav",
+   "by": "BMacZero",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "cuffs"
+   ]
+  },
+  "98430": {
+   "title": "Machine loop 01.wav",
+   "by": "The Baron",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "press"
+   ]
+  },
+  "98946": {
+   "title": "metal door close.wav",
+   "by": "Tomlija",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "slam"
+   ]
+  },
+  "99630": {
+   "title": "foghorn.wav",
+   "by": "tec studios",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "foghorn"
+   ]
+  },
+  "99694": {
+   "title": "Royal_A5.WAV",
+   "by": "fastson",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "key"
+   ]
+  },
+  "100632": {
+   "title": "anotherannouncementwithwind.mp3",
+   "by": "edbles",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "pa"
+   ]
+  },
+  "102696": {
+   "title": "record end 2 (static).wav",
+   "by": "Cambra",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "crackle"
+   ]
+  },
+  "108429": {
+   "title": "pour into glass.wav",
+   "by": "gloriaeffect",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "pour"
+   ]
+  },
+  "119741": {
+   "title": "Steam Hiss.wav",
+   "by": "jesabat",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "steam"
+   ]
+  },
+  "120549": {
+   "title": "vibraphone3.wav",
+   "by": "nickgar",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "warm"
+   ]
+  },
+  "134953": {
+   "title": "outdoorurbannight.WAV",
+   "by": "jjastr1",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "city"
+   ]
+  },
+  "145084": {
+   "title": "AMB-Fridge-Idle-03.wav",
+   "by": "D W",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "fridge"
+   ]
+  },
+  "148501": {
+   "title": "PIANO_LOUD_G2.wav",
+   "by": "neatonk",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "piano"
+   ]
+  },
+  "151875": {
+   "title": "Rain - Medium/Heavy",
+   "by": "manychefsbroth",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "rainLight"
+   ]
+  },
+  "159645": {
+   "title": "CHAIR,_WOODEN_SQUEAKS2.wav",
+   "by": "rightpurdy",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "creak"
+   ]
+  },
+  "170464": {
+   "title": "steam train horn 01",
+   "by": "eliasheuninck",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "whistle"
+   ]
+  },
+  "171089": {
+   "title": "Zippo - open, fire, close",
+   "by": "Piotr_Szmidt",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "lighter"
+   ]
+  },
+  "240839": {
+   "title": "Typing on a typewriter",
+   "by": "videog",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "typing"
+   ]
+  },
+  "248202": {
+   "title": "Zarathustra Heartbeat (timpani, 90BPM)",
+   "by": "copyc4t",
+   "licence": "CC BY 3.0",
+   "url": "http://creativecommons.org/licenses/by/3.0/",
+   "for": [
+    "heart"
+   ]
+  },
+  "318687": {
+   "title": "Typewriter Bell.wav",
+   "by": "ramsamba",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "ding",
+    "typing"
+   ]
+  },
+  "332112": {
+   "title": "newspaper_open_point.wav",
+   "by": "rambler52",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "rustle"
+   ]
+  },
+  "353232": {
+   "title": "Ship Bell Two Chimes",
+   "by": "Sojan",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "bell"
+   ]
+  },
+  "353233": {
+   "title": "Ship Bell Single Ring",
+   "by": "Sojan",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "bell"
+   ]
+  },
+  "371290": {
+   "title": "foghorn.mp3",
+   "by": "mlppeace",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "foghorn"
+   ]
+  },
+  "382654": {
+   "title": "Paper Fluttering.wav",
+   "by": "bbrocer",
+   "licence": "CC0",
+   "url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "for": [
+    "rustle"
+   ]
+  }
+ }
+}

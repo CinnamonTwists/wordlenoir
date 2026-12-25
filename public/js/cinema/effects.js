@@ -1,7 +1,7 @@
 import { clamp } from '../core/util.js';
 import { SPEED, TEXT, sleep } from '../core/timing.js';
 import { AU } from '../audio/audio.js';
-import { bust, eyes } from '../art/portraits.js';
+import { portrait, eyes } from '../art/cast.js';
 import { CAST } from '../content/cast.js';
 import { C, lit, hideText, flashFx, shake } from './stage.js';
 import { typeInto } from './text.js';
@@ -12,7 +12,7 @@ export async function cutin(arg) {
   let key = null, text = arg; const m = arg.match(/^@(\w+)\s+(.*)$/); if (m) { key = m[1]; text = m[2]; }
   await lit(); hideText(); const who = key && CAST[key];
   const el = document.createElement('div'); el.className = 'cutin';
-  el.innerHTML = (who ? `<div class="ci-eyes" style="--c:${who.color}">${eyes(who.color, key === 'WORD')}</div>` : '') + `<div class="ci-band"><span></span></div>`;
+  el.innerHTML = (who ? `<div class="ci-eyes" style="--c:${who.color}">${eyes(key)}</div>` : '') + `<div class="ci-band"><span></span></div>`;
   el.querySelector('span').textContent = text; C.fx.appendChild(el);
   await sleep(40); el.classList.add('in'); AU.play('sting', who && who.sting); flashFx(.5); shake();
   await sleep(2700); el.classList.add('out'); await sleep(380); el.remove();
@@ -32,8 +32,8 @@ export async function versus(arg) {
   const [l, r] = arg.split('|').map(s => s.trim());
   await lit(); hideText();
   const el = document.createElement('div'); el.className = 'versus';
-  el.innerHTML = `<div class="vs-half vs-l">${bust(Object.assign({ color: '#7fb2ff' }, CAST.DASH.bust))}<div class="vs-name"><span class="vs-tag">THE DETECTIVE</span></div></div>
-    <div class="vs-half vs-r">${bust(Object.assign({ color: '#ff2a35' }, CAST.WORD.bust))}<div class="vs-name"><span class="vs-tag">THE WORD</span></div></div><svg class="vs-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="land" x1="58" y1="-2" x2="42" y2="102" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke"/><line class="port" x1="-2" y1="57" x2="102" y2="45" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>`;
+  el.innerHTML = `<div class="vs-half vs-l">${portrait('DASH')}<div class="vs-name"><span class="vs-tag">THE DETECTIVE</span></div></div>
+    <div class="vs-half vs-r">${portrait('WORD')}<div class="vs-name"><span class="vs-tag">THE WORD</span></div></div><svg class="vs-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="land" x1="58" y1="-2" x2="42" y2="102" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke"/><line class="port" x1="-2" y1="57" x2="102" y2="45" stroke="#fff" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>`;
   el.querySelector('.vs-l .vs-name').append(l); el.querySelector('.vs-r .vs-name').append(r);
   C.fx.appendChild(el); await sleep(40); el.classList.add('in'); AU.play('versus'); await sleep(500); flashFx(.8); AU.play('thunder'); shake();
   await sleep(3800); el.style.transition = `opacity ${500 / SPEED}ms`; el.style.opacity = 0; await sleep(500); el.remove();

@@ -1,294 +1,114 @@
-// Ambience beds (roadmap T9): one per kind of place, chosen by the set's `ambience` key (art/sets/*.js) on every `@set`. DOM-free.
-// A bed is a few layers on the ambience bus (with the rain, which stays separate):
-//   wash   filtered noise whose level and colour drift slowly (room tone, traffic, wind, water)
-//   hum    steady low oscillators (refrigeration, mains hum, engines)
-//   murmur crowd talk: a few speech-band washes that flicker like voices
-//   every  a foley sound (foley.js) scattered at random gaps, panned, softened by distance (lp) and sent to the room reverb (verb)
+// Ambience beds: one per kind of place, chosen by the set's `ambience` key (content/sets.js) on every `@set`. DOM-free.
+// A bed is a level (dB) and a few layers on the ambience bus (with the rain, which stays separate):
+//   loop   a steady recording (files.js), with its own level, colour (lp, hp) and pan; drift makes it come and go, like wind or traffic
+//   every  a sound scattered at random gaps, panned, softened by distance (lp) and sent to the room reverb (verb)
 // Beds crossfade over ~1.5 s. Their scattered events are scheduled ahead on AudioContext time by AU.pump() (audio.js), so #speedN
 // never changes them, and AU.quiet (a skipped scene) doesn't silence them.
-import * as F from './foley.js';
+import { shot, loop, pan, db } from './bank.js';
 
 const R = (a, b) => a + Math.random() * (b - a);
 const rr = x => Array.isArray(x) ? R(x[0], x[1]) : x;
 
 // ---------- layers ----------
-function wash(au, bed, o) {
-  const c = au.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = F.pan(au, bed.dry, o.pan || 0);
-  s.buffer = au.noise; s.loop = true; s.playbackRate.value = o.rate || 1;
-  f.type = o.type || 'lowpass'; f.frequency.value = o.f; f.Q.value = o.q ?? .7; g.gain.value = o.vol;
-  s.connect(f); f.connect(g); g.connect(p); if (o.verb) { const w = c.createGain(); w.gain.value = o.verb; g.connect(w); w.connect(bed.wet); }
-  s.start(bed.t0, Math.random() * 1.8);
-  let next = bed.t0;
+function steady(au, bed, o) {
+  const c = au.ctx, g = c.createGain(), v = db(o.vol); let into = pan(au, bed.dry, o.pan || 0); g.gain.value = v;
+  for (const [type, f] of [['lowpass', o.lp], ['highpass', o.hp]]) if (f) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .6; b.connect(into); into = b; }
+  g.connect(into); if (o.verb) { const w = c.createGain(); w.gain.value = o.verb; g.connect(w); w.connect(bed.wet); }
+  const s = loop(au, o.file, g, { at: bed.t0, rate: o.rate }); let next = bed.t0;
   return {
     stop: t => s.stop(t),
-    fill(until) {   // drift: every few seconds, glide toward a new level (and colour)
-      if (!o.drift) return;
-      while (next < until) {
-        const d = R(o.drift[0], o.drift[1]);
-        g.gain.setTargetAtTime(o.vol * R(...(o.range || [.7, 1.2])), next, d / 3);
-        if (o.fr) f.frequency.setTargetAtTime(o.f * R(...o.fr), next, d / 3);
-        next += d;
-      }
-    }
-  };
-}
-function hum(au, bed, o) {
-  const c = au.ctx, g = c.createGain(); g.gain.value = o.vol; g.connect(bed.dry);
-  const os = o.f.map((f, i) => { const x = c.createOscillator(); x.type = o.type || 'sine'; x.frequency.value = f; const xg = c.createGain(); xg.gain.value = 1 / (i + 1); x.connect(xg); xg.connect(g); x.start(bed.t0); return x; });
-  // an optional slow throb (engines, compressors)
-  if (o.throb) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.throb; lg.gain.value = o.vol * .5; l.connect(lg); lg.connect(g.gain); l.start(bed.t0); os.push(l); }
-  return { stop: t => os.forEach(x => x.stop(t)), fill() {} };
-}
-// crowd murmur: five speech bands, each flickering a few times a second like overlapping voices
-function murmur(au, bed, o) {
-  const c = au.ctx, bands = [];
-  for (const [f, q, a] of [[300, 2.5, 1], [520, 3, .9], [850, 3.5, .65], [1400, 3, .35], [2300, 2.5, .15]]) {
-    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), p = F.pan(au, bed.dry, R(-.6, .6));
-    s.buffer = au.noise; s.loop = true; fl.type = 'bandpass'; fl.frequency.value = f * R(.92, 1.08); fl.Q.value = q; g.gain.value = 0;
-    s.connect(fl); fl.connect(g); g.connect(p); if (o.verb) { const w = c.createGain(); w.gain.value = o.verb; g.connect(w); w.connect(bed.wet); }
-    s.start(bed.t0, Math.random() * 1.8); bands.push({ s, g, a, fl, f });
-  }
-  let next = bed.t0;
-  return {
-    stop: t => bands.forEach(b => b.s.stop(t)),
-    fill(until) {
-      while (next < until) {
-        for (const b of bands) { b.g.gain.setTargetAtTime(o.vol * b.a * R(.35, 1.15), next, R(.04, .12)); if (Math.random() < .3) b.fl.frequency.setTargetAtTime(b.f * R(.85, 1.15), next, .1); }
-        next += R(.09, .22);
-      }
-    }
+    fill(until) { if (o.drift) while (next < until) { const d = R(...o.drift); g.gain.setTargetAtTime(v * R(.45, 1.35), next, d / 3); next += d; } }
   };
 }
 function every(au, bed, o) {
-  const c = au.ctx, node = c.createGain(); node.gain.value = 1;
-  let into = node;
+  const c = au.ctx, node = c.createGain(); let into = node;
   if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; node.connect(f); into = f; }
   into.connect(bed.dry); if (o.verb) { const w = c.createGain(); w.gain.value = o.verb; into.connect(w); w.connect(bed.wet); }
-  let next = bed.t0 + (o.first !== undefined ? rr(o.first) : R(0, rr(o.gap))), n = 0;
+  let next = bed.t0 + (o.first !== undefined ? rr(o.first) : R(0, rr(o.gap))), n = 0; const play = typeof o.play === 'string' ? one(o.play) : o.play, on = new Set();
   return {
-    stop() {},
+    stop(t) { for (const s of on) try { s.stop(t); } catch { /* already over */ } },
     fill(until) {
       while (next < until) {
-        if (next > au.now() - .05) {
-          const p = o.pan === undefined ? R(-.7, .7) : rr(o.pan);
-          o.play(au, F.pan(au, node, p), next, rr(o.vol), n++);
-        }
+        if (next > au.now() - .05) { const s = play(au, pan(au, node, o.pan === undefined ? R(-.7, .7) : rr(o.pan)), next, db(rr(o.vol)), n++); if (s) { on.add(s); s.onended = () => on.delete(s); } }
         next += rr(o.gap);
       }
     }
   };
 }
-const LAYERS = { wash, hum, murmur, every };
 
-// ---------- event patterns ----------
-// someone typing a few words in another room
-const typing = (au, out, t, v) => { let x = t; const n = Math.floor(R(6, 18)); for (let i = 0; i < n; i++) { F.typekey(au, out, x, v * R(.6, 1)); x += R(.07, .16) + (Math.random() < .15 ? R(.2, .4) : 0); } if (Math.random() < .25) F.carriageBell(au, out, x + .1, v * .6); };
-const steno = (au, out, t, v) => { let x = t; const n = Math.floor(R(3, 8)); for (let i = 0; i < n; i++) { F.stroke(au, out, x, v * R(.6, 1)); x += R(.16, .35); } };
-const ringing = (au, out, t, v) => { F.bell(au, out, t, 1.1, v, R(1100, 1300)); if (Math.random() < .5) F.bell(au, out, t + 3, 1.1, v); };
-const clinks = (au, out, t, v) => { F.clink(au, out, t, v); if (Math.random() < .3) F.clink(au, out, t + R(.6, 1.4), v * .7); };
-const clock = (au, out, t, v, n) => F.tick(au, out, t, v, n % 2 === 1);
-const drips = (au, out, t, v) => F.drip(au, out, t, v);
-const steps = (au, out, t, v) => { const n = Math.floor(R(4, 9)), gap = R(.42, .55); for (let i = 0; i < n; i++) F.footstep(au, out, t + i * gap, v * (1 - Math.abs(i - n / 2) / n), false); };
-const pa = (au, out, t, v) => { F.chime(au, out, t, v); F.babble(au, out, t + 2.2, v * 1.3); };
+// ---------- event patterns: (au, out, time, volume, count) ----------
+const one = name => (au, out, at, vol) => shot(au, name, { at, vol, out, rate: R(.96, 1.04) });
+const typing = (au, out, t, vol) => { let x = t; const n = Math.floor(R(6, 18)); for (let i = 0; i < n; i++) { shot(au, 'key', { at: x, vol: vol * R(.6, 1), out }); x += R(.08, .17) + (Math.random() < .15 ? R(.2, .4) : 0); } if (Math.random() < .25) shot(au, 'ding', { at: x + .1, vol: vol * .6, out }); };
+const steno = (au, out, t, vol) => { let x = t; const n = Math.floor(R(3, 8)); for (let i = 0; i < n; i++) { shot(au, 'key', { at: x, vol: vol * R(.6, 1), out, rate: R(.6, .7) }); x += R(.16, .35); } };
+const clock = (au, out, at, vol, n) => shot(au, 'tick', { at, out, n: 1 + n % 2, vol: vol * (n % 2 ? .8 : 1) });
+const steps = (au, out, t, vol) => { const n = Math.floor(R(4, 9)), gap = R(.46, .58); for (let i = 0; i < n; i++) shot(au, 'step', { at: t + i * gap, out, vol: vol * (1 - Math.abs(i - n / 2) / n) }); };
+const crows = (au, out, t, vol) => { const n = Math.floor(R(2, 5)); for (let i = 0; i < n; i++) shot(au, 'crow', { at: t + i * R(.55, .7), out, vol, rate: R(.93, 1) }); };
 
 // ---------- the beds ----------
-// Levels were set with `npm run levels -- amb` (DEVELOPMENT.md §1.8): busy rooms around −40 LUFS, quiet ones around −46, before rain.
+// Levels were set with `npm run levels -- beds` (DEVELOPMENT.md): busy rooms around −40 LUFS, quiet ones around −46, before rain.
+const L = (file, vol, o) => ({ loop: { file, vol, ...o } }), E = (play, gap, vol, o) => ({ every: { play, gap, vol, ...o } });
+const outside = (vol, lp = 320) => L('city', vol, { lp, drift: [4, 9] });   // the city through a wall
 export const BEDS = {
-  // Dash's office, and the board between scenes: room tone, a radiator, the street through the glass.
-  office: [
-    { wash: { type: 'lowpass', f: 220, vol: .05, drift: [4, 9], range: [.6, 1.1] } },
-    { every: { play: F.knock, gap: [18, 40], vol: [.25, .45], lp: 1800, verb: .25 } },
-    { every: { play: F.carPass, gap: [25, 55], vol: .25, lp: 700 } },
-    { every: { play: clock, gap: 1, vol: .12, pan: .35, first: 0 } }
-  ],
-  board: [
-    { wash: { type: 'lowpass', f: 220, vol: .045, drift: [4, 9], range: [.6, 1.1] } },
-    { every: { play: F.knock, gap: [25, 60], vol: [.2, .35], lp: 1800, verb: .25 } },
-    { every: { play: F.carPass, gap: [30, 70], vol: .2, lp: 700 } }
-  ],
+  // Dash's office, and the board between scenes: a radiator, a clock, the street through the glass.
+  office: { db: -11, layers: [outside(-6), E('knock', [18, 40], [-9, -4], { lp: 1800, verb: .25 }), E('car', [25, 55], -8, { lp: 500 }), E(clock, 1, -13, { pan: .35, first: 0 })] },
+  board: { db: -12, layers: [outside(-6), E('knock', [25, 60], [-9, -4], { lp: 1800, verb: .25 }), E('car', [30, 70], -9, { lp: 500 })] },
   // the last suspect: the office clock comes up
-  'board.last': [
-    { wash: { type: 'lowpass', f: 220, vol: .045, drift: [4, 9], range: [.6, 1.1] } },
-    { every: { play: clock, gap: 1, vol: .55, pan: .25, first: 0, verb: .15 } }
-  ],
+  'board.last': { db: -16, layers: [outside(-8), E(clock, 1, 0, { pan: .25, first: 0, verb: .15 })] },
   // The precinct: a big room, typewriters and phones somewhere, men talking low.
-  precinct: [
-    { wash: { type: 'lowpass', f: 380, vol: .05, drift: [3, 7] } },
-    { hum: { f: [120, 240, 360], vol: .0035 } },
-    { murmur: { vol: .022, verb: .5 } },
-    { every: { play: typing, gap: [5, 14], vol: [.12, .22], lp: 3000, verb: .5 } },
-    { every: { play: ringing, gap: [28, 60], vol: .1, lp: 2200, verb: .7, first: [6, 20] } },
-    { every: { play: F.cough, gap: [30, 70], vol: .25, lp: 1500, verb: .6 } }
-  ],
-  // The street at night: traffic somewhere, a car going by on wet asphalt, now and then a horn.
-  street: [
-    { wash: { type: 'lowpass', f: 180, vol: .09, drift: [3, 8], range: [.5, 1.3], fr: [.8, 1.4] } },
-    { every: { play: F.carPass, gap: [10, 26], vol: [.12, .28], first: [2, 8] } },
-    { every: { play: F.horn, gap: [40, 90], vol: .3, lp: 1200, verb: .6 } },
-    { every: { play: F.sirenFar, gap: [70, 150], vol: .5, lp: 900, verb: .8, first: [30, 80] } }
-  ],
+  precinct: { db: -11, layers: [L('hall', 0, { lp: 1500, verb: .3 }), E(typing, [5, 14], [-10, -5], { lp: 3000, verb: .5 }), E('ring', [28, 60], -11, { lp: 2000, verb: .7, first: [6, 20] }), E('cough', [30, 70], -10, { lp: 1500, verb: .6 })] },
+  // The street at night: traffic somewhere, a car going by, now and then a horn.
+  street: { db: -16, layers: [L('city', 0, { lp: 1400, drift: [3, 8] }), E('car', [12, 28], [-10, -4], { first: [2, 8], lp: 2600 }), E('horn', [40, 90], -14, { lp: 1200, verb: .6 }), E('siren', [70, 150], -12, { lp: 900, verb: .6, first: [30, 80] })] },
   // The Last Word: a room full of low talk and glasses. (Its music is the jukebox, music.js.)
-  bar: [
-    { wash: { type: 'lowpass', f: 300, vol: .04, drift: [3, 6] } },
-    { murmur: { vol: .03, verb: .35 } },
-    { hum: { f: [120, 240], type: 'sawtooth', vol: .0012 } },   // the neon sign
-    { every: { play: clinks, gap: [3, 9], vol: [.15, .3], lp: 6000, verb: .4 } },
-    { every: { play: F.cough, gap: [40, 90], vol: .2, lp: 1500, verb: .5 } }
-  ],
+  bar: { db: -11.5, layers: [L('crowd', 0, { lp: 2600, verb: .2 }), L('buzz', -22, { hp: 200, pan: .4 }), E('clink', [5, 13], [-9, -4], { lp: 5000, verb: .4 }), E('cough', [40, 90], -11, { lp: 1500, verb: .5 })] },
   // The hearing room: a big hushed room, Ruth's stenotype, the clock on the wall, someone in the gallery.
-  hearing: [
-    { wash: { type: 'lowpass', f: 260, vol: .035, drift: [5, 10], range: [.8, 1.1] } },
-    { every: { play: steno, gap: [4, 10], vol: [.18, .3], lp: 2500, verb: .5, pan: [-.3, .1] } },
-    { every: { play: clock, gap: 1, vol: .07, pan: .5, first: 0, verb: .6 } },
-    { every: { play: F.cough, gap: [25, 55], vol: .2, lp: 1600, verb: .8 } },
-    { every: { play: F.rustle, gap: [15, 35], vol: .12, lp: 4000, verb: .4 } }
-  ],
-  // Dash's apartment: the icebox hum, a kitchen clock, pipes. (Its music is the radio, music.js.)
-  apartment: [
-    { wash: { type: 'lowpass', f: 200, vol: .03, drift: [5, 10] } },
-    { hum: { f: [60, 120], vol: .004 } },
-    { every: { play: clock, gap: 1, vol: .06, pan: -.4, first: 0 } },
-    { every: { play: F.knock, gap: [20, 45], vol: [.15, .3], lp: 1500, verb: .3 } },
-    { every: { play: F.carPass, gap: [30, 70], vol: .15, lp: 600 } }
-  ],
+  hearing: { db: -8, layers: [L('hall', -11, { lp: 900, verb: .8 }), E(steno, [4, 10], [-8, -4], { lp: 2500, verb: .5, pan: [-.3, .1] }), E(clock, 1, -13, { pan: .5, first: 0, verb: .6 }), E('cough', [25, 55], -8, { lp: 1600, verb: .8 }), E('rustle', [15, 35], -10, { lp: 4000, verb: .4 })] },
+  // Dash's apartment: the icebox, a kitchen clock, pipes. (Its music is the radio, music.js.)
+  apartment: { db: -15.5, layers: [L('fridge', -8, { lp: 700 }), outside(-12), E(clock, 1, -13, { pan: -.4, first: 0 }), E('knock', [20, 45], [-9, -4], { lp: 1500, verb: .3 }), E('car', [30, 70], -8, { lp: 500 })] },
   // Union Station: a huge hall, a crowd, the PA, steam from the platforms, a bell.
-  station: [
-    { wash: { type: 'lowpass', f: 500, vol: .05, drift: [3, 7], verb: .4 } },
-    { murmur: { vol: .025, verb: .8 } },
-    { every: { play: steps, gap: [6, 14], vol: [.1, .2], lp: 3000, verb: .6 } },
-    { every: { play: pa, gap: [35, 70], vol: .3, lp: 2500, verb: 1.2, first: [8, 20] } },
-    { every: { play: F.steam, gap: [18, 40], vol: .18, lp: 5000, verb: .8 } },
-    { every: { play: F.shipBell, gap: [50, 110], vol: .2, lp: 2500, verb: 1 } }
-  ],
+  station: { db: -11.5, layers: [L('hall', -2, { verb: .9 }), E(steps, [6, 14], [-10, -5], { lp: 3000, verb: .6 }), E('pa', [35, 70], -9, { lp: 2000, verb: 1.2, first: [8, 20] }), E('steam', [18, 40], -13, { lp: 3500, verb: .8 }), E('bell', [50, 110], -12, { lp: 2500, verb: 1 })] },
   // The Gazette's press room: the presses running next door, paper.
-  pressroom: [
-    { wash: { type: 'lowpass', f: 300, vol: .05, drift: [3, 6] } },
-    { every: { play: F.press, gap: .48, vol: .14, lp: 1400, verb: .4, pan: [-.2, .2], first: 0 } },
-    { every: { play: F.rustle, gap: [6, 15], vol: .15, verb: .3 } },
-    { every: { play: typing, gap: [12, 25], vol: .12, lp: 3000, verb: .4 } }
-  ],
+  pressroom: { db: -11.5, layers: [L('press', 0, { lp: 1300, verb: .3 }), outside(-10), E('rustle', [6, 15], -8, { verb: .3 }), E(typing, [12, 25], -8, { lp: 3000, verb: .4 })] },
   // An alley: dripping gutters, the city on the other side of the wall.
-  alley: [
-    { wash: { type: 'lowpass', f: 160, vol: .06, drift: [4, 9], range: [.5, 1.2] } },
-    { every: { play: drips, gap: [.6, 2.6], vol: [.08, .2], verb: .7 } },
-    { every: { play: F.carPass, gap: [25, 50], vol: .3, lp: 500 } },
-    { every: { play: F.sirenFar, gap: [80, 160], vol: .4, lp: 800, verb: .8, first: [30, 90] } }
-  ],
+  alley: { db: -15.5, layers: [L('city', -2, { lp: 600, drift: [4, 9] }), E('drip', [.6, 2.6], [-14, -6], { verb: .7 }), E('car', [25, 50], -7, { lp: 500 }), E('siren', [80, 160], -12, { lp: 800, verb: .6, first: [30, 90] })] },
   // The morgue: refrigeration, a cold drip.
-  morgue: [
-    { wash: { type: 'lowpass', f: 300, vol: .025, drift: [5, 10] } },
-    { hum: { f: [60, 120, 180, 300], type: 'sine', vol: .006, throb: .13 } },
-    { every: { play: drips, gap: [3, 8], vol: [.06, .12], verb: .8 } },
-    { every: { play: F.footstep, gap: [25, 60], vol: .2, lp: 2000, verb: 1 } }
-  ],
+  morgue: { db: -19, layers: [L('fridge', -2, { lp: 900 }), E('drip', [3, 8], [-10, -5], { verb: .8 }), E(steps, [30, 60], -12, { lp: 2000, verb: 1 })] },
   // A phone booth on the street: the street, closer and muffled by the glass.
-  phonebooth: [
-    { wash: { type: 'lowpass', f: 160, vol: .08, drift: [3, 8], range: [.5, 1.3] } },
-    { every: { play: F.carPass, gap: [12, 30], vol: [.18, .32], lp: 1200, first: [3, 10] } }
-  ],
+  phonebooth: { db: -13, layers: [L('city', 0, { lp: 450, drift: [3, 8] }), E('car', [12, 30], [-6, -2], { lp: 900, first: [3, 10] })] },
   // A rooftop: wind, the whole city below.
-  rooftop: [
-    { wash: { type: 'bandpass', f: 500, q: .8, vol: .07, drift: [2, 5], range: [.3, 1.4], fr: [.7, 1.5] } },
-    { wash: { type: 'bandpass', f: 1300, q: 6, vol: .018, drift: [2, 6], range: [.1, 1.3], fr: [.8, 1.3] } },
-    { wash: { type: 'lowpass', f: 140, vol: .06, drift: [5, 10] } },
-    { every: { play: F.sirenFar, gap: [50, 120], vol: .5, lp: 1000, verb: .8, first: [15, 50] } },
-    { every: { play: F.horn, gap: [40, 80], vol: .15, lp: 900, verb: .8 } }
-  ],
+  rooftop: { db: -13.5, layers: [L('wind', 0, { drift: [2, 5] }), L('city', -6, { lp: 700 }), E('siren', [50, 120], -9, { lp: 1000, verb: .6, first: [15, 50] }), E('horn', [40, 80], -14, { lp: 900, verb: .8 })] },
   // The docks: water against the pilings, ropes and wood, a foghorn out in the bay, a gull that can't sleep.
-  docks: [
-    { wash: { type: 'lowpass', f: 420, vol: .06, drift: [.8, 2.2], range: [.3, 1.3], fr: [.7, 1.3] } },
-    { every: { play: F.creak, gap: [5, 13], vol: [.3, .6], lp: 1500, verb: .4 } },
-    { every: { play: F.foghorn, gap: [35, 70], vol: .45, verb: 1, first: [10, 25] } },
-    { every: { play: F.gull, gap: [40, 90], vol: .25, lp: 3500, verb: .6 } }
-  ],
+  docks: { db: -9.5, layers: [L('water', 0, { lp: 2400 }), E('creak', [6, 15], [-12, -6], { lp: 1500, verb: .4 }), E('foghorn', [35, 70], -8, { verb: .8, lp: 900, first: [10, 25] }), E('gull', [40, 90], -14, { lp: 3500, verb: .6 })] },
   // A ship's gangway: the docks, closer to the water.
-  gangway: [
-    { wash: { type: 'lowpass', f: 500, vol: .09, drift: [.7, 1.8], range: [.3, 1.3], fr: [.7, 1.3] } },
-    { every: { play: F.creak, gap: [3, 8], vol: [.4, .7], lp: 1800, verb: .3 } },
-    { every: { play: F.foghorn, gap: [30, 60], vol: .5, verb: 1, first: [8, 20] } },
-    { every: { play: F.shipBell, gap: [40, 80], vol: .15, lp: 2500, verb: .8 } }
-  ],
+  gangway: { db: -6.5, layers: [L('water', 0, { lp: 3400 }), E('creak', [4, 10], [-11, -5], { lp: 1800, verb: .3 }), E('foghorn', [30, 60], -8, { verb: .8, lp: 1000, first: [8, 20] }), E('bell', [40, 80], -14, { lp: 2500, verb: .8 })] },
   // A warehouse: a big empty dark, water dripping somewhere high up, the building settling.
-  warehouse: [
-    { wash: { type: 'lowpass', f: 200, vol: .04, drift: [4, 9] } },
-    { every: { play: drips, gap: [1.5, 5], vol: [.08, .16], verb: 1.2 } },
-    { every: { play: F.creak, gap: [12, 30], vol: [.2, .35], lp: 1200, verb: 1 } },
-    { every: { play: F.clang, gap: [40, 90], vol: .15, lp: 1200, verb: 1.2 } }
-  ],
+  warehouse: { db: -16, layers: [outside(-4, 500), E('drip', [1.5, 5], [-9, -4], { verb: 1.2 }), E('creak', [14, 32], [-13, -8], { lp: 1200, verb: 1 }), E('clang', [40, 90], -14, { lp: 1000, verb: 1.2 })] },
   // The Hall of Records: quiet, a clock, someone turning pages.
-  records: [
-    { wash: { type: 'lowpass', f: 240, vol: .03, drift: [5, 10] } },
-    { every: { play: clock, gap: 1, vol: .06, pan: -.3, first: 0, verb: .5 } },
-    { every: { play: F.rustle, gap: [8, 20], vol: .14, lp: 5000, verb: .4 } },
-    { every: { play: steps, gap: [30, 70], vol: .1, lp: 2500, verb: .8 } }
-  ],
+  records: { db: -12, layers: [outside(-8), E(clock, 1, -12, { pan: -.3, first: 0, verb: .5 }), E('rustle', [8, 20], -8, { lp: 5000, verb: .4 }), E(steps, [30, 70], -10, { lp: 2500, verb: .8 })] },
   // WKRN: equipment hum, a relay clicking, the studio's dead air.
-  studio: [
-    { wash: { type: 'lowpass', f: 250, vol: .025, drift: [5, 10] } },
-    { hum: { f: [60, 120, 180, 240], type: 'sine', vol: .005 } },
-    { every: { play: (au, out, t, v) => F.tick(au, out, t, v, true), gap: [6, 18], vol: .2 } }
-  ],
+  studio: { db: -17, layers: [L('fridge', -6, { lp: 420 }), L('crackle', -14, { hp: 400 }), E('switch', [6, 18], -10, { lp: 4000 })] },
   // The penitentiary: long hard halls, doors far away, a guard's steps.
-  penitentiary: [
-    { wash: { type: 'lowpass', f: 240, vol: .045, drift: [4, 8] } },
-    { every: { play: F.clang, gap: [14, 32], vol: [.12, .25], lp: 1400, verb: 1.3 } },
-    { every: { play: steps, gap: [12, 28], vol: [.12, .2], lp: 2500, verb: 1 } },
-    { every: { play: F.cough, gap: [30, 60], vol: .15, lp: 1200, verb: 1 } }
-  ],
+  penitentiary: { db: -11, layers: [outside(-6), E('clang', [14, 32], [-13, -8], { lp: 1200, verb: 1.3 }), E(steps, [12, 28], [-9, -5], { lp: 2500, verb: 1 }), E('cough', [30, 60], -12, { lp: 1200, verb: 1 })] },
   // The ferry: the engine under the deck, water along the hull, the bell.
-  ferry: [
-    { hum: { f: [36, 72, 108], type: 'triangle', vol: .01, throb: 2.1 } },
-    { wash: { type: 'lowpass', f: 600, vol: .05, drift: [1, 2.5], range: [.5, 1.2], fr: [.8, 1.2] } },
-    { every: { play: F.creak, gap: [8, 18], vol: .3, lp: 1500, verb: .3 } },
-    { every: { play: F.shipBell, gap: [30, 70], vol: .2, verb: .6 } }
-  ],
+  ferry: { db: -14, layers: [L('engine', -2, { lp: 260 }), L('water', -5, { lp: 3000 }), E('creak', [8, 18], -10, { lp: 1500, verb: .3 }), E('bell', [30, 70], -12, { verb: .6 })] },
   // The bank vault: almost nothing. The time lock ticking.
-  vault: [
-    { wash: { type: 'lowpass', f: 160, vol: .025, drift: [6, 12] } },
-    { hum: { f: [50, 100], vol: .003 } },
-    { every: { play: clock, gap: .5, vol: .045, pan: .2, first: 0, verb: .3 } }
-  ],
+  vault: { db: -16, layers: [outside(-8, 220), E(clock, .5, -9, { pan: .2, first: 0, verb: .3 })] },
   // ---------- interludes ----------
-  hospital: [
-    { wash: { type: 'lowpass', f: 260, vol: .03, drift: [5, 10] } },
-    { hum: { f: [120, 240], vol: .002 } },
-    { every: { play: clock, gap: 1, vol: .05, pan: .4, first: 0 } },
-    { every: { play: steps, gap: [20, 45], vol: .12, lp: 2500, verb: .8 } }
-  ],
-  restaurant: [
-    { wash: { type: 'lowpass', f: 300, vol: .035, drift: [3, 6] } },
-    { murmur: { vol: .018, verb: .3 } },
-    { every: { play: clinks, gap: [4, 10], vol: [.12, .25], lp: 5000, verb: .3 } }
-  ],
-  kitchen: [
-    { wash: { type: 'lowpass', f: 200, vol: .025, drift: [5, 10] } },
-    { hum: { f: [60, 120], vol: .003 } },
-    { every: { play: clock, gap: 1, vol: .07, pan: -.3, first: 0 } },
-    { every: { play: drips, gap: [6, 15], vol: .08, verb: .2 } }
-  ],
-  ballpark: [
-    { wash: { type: 'bandpass', f: 450, q: .7, vol: .07, drift: [2, 6], range: [.3, 1.3], fr: [.7, 1.4] } },
-    { wash: { type: 'lowpass', f: 150, vol: .05, drift: [5, 10] } },
-    { every: { play: F.creak, gap: [15, 35], vol: .2, lp: 1200, verb: .8 } }
-  ],
-  ruins: [
-    { wash: { type: 'bandpass', f: 480, q: .8, vol: .07, drift: [2, 5], range: [.3, 1.3], fr: [.7, 1.4] } },
-    { every: { play: drips, gap: [1, 4], vol: [.06, .14], verb: .6 } },
-    { every: { play: F.creak, gap: [10, 25], vol: .25, lp: 1000, verb: .8 } }
-  ],
-  cemetery: [
-    { wash: { type: 'bandpass', f: 420, q: .7, vol: .06, drift: [2, 6], range: [.3, 1.2], fr: [.7, 1.4] } },
-    { every: { play: F.shipBell, gap: [45, 90], vol: .08, lp: 1500, verb: 1.2, first: [10, 30] } }
-  ]
+  hospital: { db: -16.5, layers: [L('fridge', -10, { lp: 400 }), outside(-10), E(clock, 1, -12, { pan: .4, first: 0 }), E(steps, [20, 45], -8, { lp: 2500, verb: .8 })] },
+  restaurant: { db: -13, layers: [L('crowd', 0, { lp: 3500 }), E('clink', [8, 20], [-12, -7], { lp: 5000, verb: .3 })] },
+  kitchen: { db: -19.5, layers: [L('fridge', -8, { lp: 600 }), outside(-10), E(clock, 1, -10, { pan: -.3, first: 0 }), E('drip', [6, 15], -8, { verb: .2 })] },
+  ballpark: { db: -13.5, layers: [L('wind', 0, { lp: 1800, drift: [2, 6] }), L('city', -8, { lp: 500 }), E('creak', [18, 40], -12, { lp: 1200, verb: .8 })] },
+  ruins: { db: -16, layers: [L('wind', 0, { lp: 1600, drift: [2, 5] }), E('drip', [1, 4], [-12, -6], { verb: .6 }), E('creak', [10, 25], -10, { lp: 1000, verb: .8 }), E(crows, [40, 90], -15, { lp: 2500, verb: .8, first: [15, 40] })] },
+  cemetery: { db: -17, layers: [L('wind', 0, { lp: 1300, drift: [2, 6] }), E('bell', [45, 90], -12, { lp: 1500, verb: 1.2, first: [10, 30] }), E(crows, [30, 70], -14, { lp: 3000, verb: .8, first: [4, 20] })] }
 };
+// What a place needs, so that it can be fetched before the scene cuts there.
+export const loopsOf = name => (BEDS[name]?.layers || []).filter(l => l.loop).map(l => 'loop/' + l.loop.file);
 
 // Builds a bed at time t: everything into its own gain on the ambience bus (plus a send to the room reverb), fading in.
 export function makeBed(au, spec, t, fade = 1.5) {
-  const c = au.ctx, out = c.createGain(), send = c.createGain();   // the dry mix and the reverb send, faded together
-  for (const g of [out, send]) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fade); }
+  const c = au.ctx, out = c.createGain(), send = c.createGain(), v = db(spec.db);   // the dry mix and the reverb send, faded together
+  for (const g of [out, send]) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + fade); }
   out.connect(au.ambBus); send.connect(au.ambVerb);
-  const bed = { t0: t, dry: out, wet: send };
-  const layers = spec.map(l => { const [k, o] = Object.entries(l)[0]; return LAYERS[k](au, bed, o); });
+  const bed = { t0: t, dry: out, wet: send }, layers = spec.layers.map(l => l.loop ? steady(au, bed, l.loop) : every(au, bed, l.every));
   return {
     fill: until => layers.forEach(l => l.fill(until)),
     stop(at, f = 1.5) {

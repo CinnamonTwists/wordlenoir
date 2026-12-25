@@ -4,11 +4,11 @@
 export const VERSION = 2;
 
 // settings: volumes are 0–1. motion/flashes: 'os' follows prefers-reduced-motion, or 'full' / 'reduced'.
-// textSpeed: slow | normal | fast | instant. skipSeen: ask | always | never. (Read by the settings screen, roadmap T2.)
+// graphics: auto | high | low | still. textSpeed: slow | normal | fast | instant. skipSeen: ask | always | never. (Read by the settings screen, roadmap T2.)
 export const defaults = (now = Date.now()) => ({
   v: VERSION, createdAt: now, updatedAt: now,
   settings: { master: 1, music: 1, sfx: 1, ambience: 1, sound: true, muteHidden: true, textSpeed: 'normal', motion: 'os', flashes: 'os',
-    skipSeen: 'ask', highContrast: false, hardMode: false, textBlips: true },
+    skipSeen: 'ask', highContrast: false, hardMode: false, textBlips: true, graphics: 'auto' },
   seen: {},          // sceneId → 1, committed marks only (story chapters stage theirs in campaign.attempt.pendingSeen)
   campaign: null,    // see progress.js newCampaign()
   random: { stats: { played: 0, won: 0, dist: [0, 0, 0, 0, 0, 0], streak: 0, best: 0 }, active: null },   // active: a case snapshot

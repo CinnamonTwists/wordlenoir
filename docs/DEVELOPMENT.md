@@ -19,7 +19,7 @@ Related docs: [README.md](../README.md) (quick start), [scene-scripts.md](scene-
 | What it is | Wordle variant: one five-letter answer, six guesses, a noir cutscene after every guess. A main menu leads to the **story campaign** (New Game / Continue; all ten
 chapters, nine interludes and six endings plus the easter egg), **Chapter Select** (replays chapters and endings found), the **Dossier**, **Random Case** (with a win record) and
 **Settings**. Scenes you've seen can be skipped, informant clues collect in **case notes**, and saves can be exported and imported. |
-| Stack | Vanilla JS (native ES modules), CSS, inline SVG art, Web Audio synthesis. No framework, no dependencies, **no build step**. |
+| Stack | Vanilla JS (native ES modules), CSS, three.js (bundled in `public/vendor/`) for the live 3D scenes, Web Audio over recorded sound. No framework, nothing to install to run it, **no build step**. The assets are made by the scripts in `tools/assets/` (§1.9), and what they make is committed. |
 | Hosting | Cloudflare Workers Builds, Worker `raspy-term-4561`, domain wordlenoir.com. Push to `main` deploys. |
 | Persistence | One localStorage key, `wordlenoir.save` (§1.12): settings, seen scenes, the Random Case in progress, the campaign run (chapter attempts, results, story flags), and records that outlive runs (dossier, best results, endings found). |
 | Content | Random Case pack (`rnd`): 101 scenes + 31 one-liners. Story packs `c01`–`c10`: 153 scenes each (150 for chapter 10, which has no interlude), at the T8 budget, with ~40 one-liners each. Endings: 6 case endings + the egg, 12 life codas, 1 close (19 scenes). About 1,650 story scenes in all. 35 characters, 27 locations, 2,309 answers, 12,546 extra valid guesses. |
@@ -45,7 +45,8 @@ npm run preview  # wrangler dev (Cloudflare's runtime), downloads wrangler on fi
   `setting(key, value)` (saves and applies a setting like the Settings screen does), `screen` (the visible screen: title, menu, chapters, dossier, settings or game),
   `campaign` (`newGame()`, `continueGame()`, `playEnding()`: set `campaign.results` with `NOIR.save.update`, then `playEnding()` resolves to the ending it played).
   `play()` takes a script string or segments: `NOIR.play([{ id: 'A', src: '> one' }, { id: 'B', src: '> two' }], ctx, { skip: id => 'ask', onSegment: console.log })`. Audition one with `NOIR.play(NOIR.scene('rnd.core.1-0.02').s, { vars: {}, flags: {} })`.
-- **End-to-end test (`npm run e2e`, about 30 s)**: zero dependencies. It starts the dev server on a free port and launches local Chrome or Edge
+- **End-to-end test (`npm run e2e`, under a minute)**: zero dependencies. The scenarios are in four parts (cases, scenes, story, campaign) that run side by side,
+  each with its own server, browser and save; `--part story` (or `--only transfer` for the scenarios whose name contains that text) runs one. A scenario may rely on the ones before it in its own part only. It starts the dev server on a free port and launches local Chrome or Edge
   headless (`CHROME=/path` overrides the browser) with `--remote-debugging-port=0` and a throwaway profile. It drives the page over the
   DevTools Protocol at `#speed400` with real clicks and key presses, using `NOIR` to force answers and informants and to read state.
   - Scenarios: title → menu (fresh menu state, a stamped story entry) → first case (an invalid word is refused, then a first-guess win, stats recorded),
@@ -69,7 +70,8 @@ npm run preview  # wrangler dev (Cloudflare's runtime), downloads wrangler on fi
     Step 10 added an audio scenario: the menu plays the title theme over the street; `@set`/`@mood` drive the bed and the loop (the bar's jukebox, the
     station's big band, red → dread); a skipped scene's `~sfx` stays silent while its `~music`/`~amb` still apply; every cue, loop and bed plays
     without an error. After 1.0, a mobile scenario: on a 412×915 portrait phone both versus busts fit the screen, and on a 915×412 landscape phone
-    the board's keyboard and grid are fully on screen (and a case still plays). About 90 s in all.
+    the board's keyboard and grid are fully on screen (and a case still plays). The 3D scenario
+    runs at normal speed: the menu's tags sit on screen, clicking the radio opens Settings, a scene goes live in the cinema, and Still pictures turns it all off.
     `--cases N` adds N random cases (random answer, random win guess or loss, random informant setting) for scene coverage.
   - Every scenario asserts the report (verdict, answer tiles, one table row per guess, the record panel, the Main menu button), no exceptions, no `console.error`, no failed same-origin requests,
     and an empty `NOIR.MISSING`. The first failure stops the run.
@@ -89,19 +91,19 @@ public/js/
     util.js               R, pick, clamp, cap, nounN, NUMW, ORD, fmtTime, pickUnused        [DOM-free]
     timing.js             SPEED/setSpeed, sleep(ms), VT, SKIP (skip token); live preference knobs MOTION, FLASH, TEXT (+ TEXT_SPEEDS, OS_REDUCED)
     dom.js                $()
-  audio/                  Web Audio synthesis, every sound by name (§1.8)                    [DOM-free at import]
+  audio/                  the sound: recordings played by name (§1.8)                       [DOM-free at import]
     audio.js              AU: context, buses, reverbs, lookahead clock, play(name)/music(mode)/amb(name)/duck/setTheme, volumes; CUES
-    synth.js · foley.js   building blocks; the world's small sounds (bells, typewriters, cars, drips, doors...) at an absolute time
+    files.js · bank.js    what recordings exist (generated); loading them, shot() (play one), loop() (repeat one without a seam)
     sfx.js · stings.js    SFX (the one-shot cues) + SFX_WAIT; STINGS, sting(), versusHit()
-    beds.js · music.js    BEDS (ambience per place); LOOPS (the procedural jazz band), pickLoop, makeLoop
+    beds.js · music.js    BEDS (ambience per place); LOOPS (which tracks a mood plays, and how loud), pickLoop, makeLoop (streams them)
   fx/rain.js              RAIN canvas (attach/set/frame), startRain(), startGrain()
-  art/
-    svg.js                rng(seed), DEFS (gradients/filters), svg(inner), f()               [DOM-free]
-    props.js              skyline, lamp, figure, car, smoke, rainStreaks                     [DOM-free]
-    portraits.js          bust(opts) dialogue portrait, eyes(color, evil) cut-in band        [DOM-free]
-    icons.js              cigarette(state) guess counter                                    [DOM-free]
-    sets/*.js             one location per file: { rain, indoor, ambience, draw(vars) }      [DOM-free]
-    sets/index.js         SETS registry, getSet(name) (unknown → void)
+  art/cast.js             portrait(key), eyes(key): the rendered faces in assets/cast/            [DOM-free]
+  three/                  The live 3D scenes (§1.9)
+    live.js               LIVE: when 3D runs and at what quality; moves the one canvas between the backdrop and the cinema; still(name)
+    engine.js             Engine: renderer, post-processing, crossfades, resolution scaling, picking, project()
+    kit.js · assets.js    Kit: what a set is built with (rooms, lights, models, figures, rain, signs); model and texture loading
+    hub.js                HUB: the 3D main menu (pointing, flying to an object, using it, the toys)
+    sets/<name>.js        one builder per location, plus hub (the menu's office) and shared pieces (props, outside, office-room)
   cinema/                 The cutscene engine
     moods.js              MOOD_MUSIC: mood → music mood (calm/tense/hope/dread)              [DOM-free]
     stage.js              C (DOM refs + state), blackIn/Out, lit, hideText, cutToBlack, flashFx, shake, setScene, setMood
@@ -110,7 +112,8 @@ public/js/
     player.js             runLine (dispatch), runQuiet (skipped lines), play(segments, ctx, { skip, onSegment }), skipNow, canSkipNow
   script/parser.js        parseScript, condOK, fill, MISSING                                 [DOM-free]
   content/                The story                                                          [DOM-free]
-    cast.js               CAST: key → { name, color, bust, sting? }
+    cast.js               CAST: key → { name, color, sting? }
+    sets.js               SETS: location → { rain, indoor, ambience }, getSet(name) (unknown → void)
     names.js              NAMES_M, NAMES_F (for {victim}/{singer})
     registry.js           packId, loadPack(ch) (lazy import, cached), getPack(ch), sceneById(id), scenesOf(pack)
     random/               the Random Case pack (chapter 0): index (assembles the pack), intros, tail, openers,
@@ -151,26 +154,29 @@ public/js/
                           skip policy, case notes (updateNotes, showNotes)
     modes/random.js       RandomMode: the Random Case mode object (scene picks, saving to random.active, stats)
     modes/story.js        createStoryMode(chapter, { replay }): a campaign chapter attempt or a Chapter Select replay; pickFresh (retry picker)
-public/css/               base, title, menu, board, cinema, effects, overlays, ambient, mobile, prefs (link order = cascade order)
+public/css/               base, title, menu, board, cinema, effects, overlays, mobile, prefs, and hub (the 3D menu, after menu)
+public/assets/            generated: models, tex, cast, stills, ui, audio (sfx, loop, music)
+public/vendor/three.js    three.js, bundled by tools/assets/build-three.mjs
+public/credits.html       who made what (generated, with CREDITS.md)
 public/data/words/        answers.txt, allowed.txt (one word per line, # comments allowed)
 tools/                    dev-server.mjs, check-scenes.mjs, e2e.mjs, audio-levels.mjs (npm run levels), browser.mjs (shared by those two),
-                          migrate-scenes.mjs (one-off, already run)
+                          migrate-scenes.mjs (one-off, already run), assets/ (makes everything in public/assets, §1.9)
 tests/                    *.test.mjs unit tests for DOM-free modules (npm test)
 ```
 
-**Dependency direction:** `main → ui → game → cinema → (art, audio, fx, script, content, save) → core`. Only `main.js`, `ui/` and other `game/`
+**Dependency direction:** `main → ui → game → cinema → (three, art, audio, fx, script, content, save) → core`. Only `main.js`, `ui/` and other `game/`
 modules import `game/`. Callbacks avoid cycles: `buildKB(onKey)`, `showReport(onNewCase, { onMenu })`, `hooks.toMenu` (set by main.js).
 
 **DOM-free rule:** anything `tools/check-scenes.mjs` imports must not touch `document`/`window` at import time. Keep it that way for all
-`content/`, `script/`, `art/`, and pure `game/` logic. New Node tools depend on it.
+`content/`, `script/`, `audio/`, and pure `game/` logic. New Node tools depend on it.
 
 ## 1.4 Runtime flow
 
 ```
 page load ─ main.js: store.load(), applySettings(), setMode(RandomMode), loadWords() + RandomMode.load() (async), rain/grain, keyboard,
-   │         settings form built, street backdrop, heavy rain
+   │         settings form built, street backdrop (its still at once, live 3D when loaded), heavy rain
    │
-"Open the case file" click ─ AU.init() (needs this user gesture), applySettings() (volumes), riff, fade title → show('menu'),
+"Open the case file" click ─ AU.init() (needs this user gesture), applySettings() (volumes), the title music, fade title → show('menu'),
    │         toast if saves aren't being kept
    │
 menu ─ Continue: the story run first (continueGame: a pending interlude, then the chapter, resumed or new; the ending after chapter 10),
@@ -350,18 +356,18 @@ literally in the text and recorded in `NOIR.MISSING`.
 
 ## 1.8 Audio (audio/)
 
-Everything is synthesized with Web Audio; there are no sound files. Every sound is reached **by name** (T9, D4), so any voice can later be
-swapped for a recorded file without touching scripts or game code. All of `audio/` is DOM-free at import (the checker and the level meter load it).
+Every sound is a recording: Kevin MacLeod's music, and effects and room tones cut from FSD50K clips (credits: CREDITS.md). They are reached **by name**
+(T9, D4), so one can be swapped without touching scripts or game code. All of `audio/` is DOM-free at import (the checker loads it).
 
 | File | Holds |
 |---|---|
-| `audio.js` | `AU`: the context, buses, compressor, the two reverbs, the lookahead clock, the named-cue API, volumes. Re-exports `STINGS`, `SFX_WAIT`; exports `CUES`. |
-| `synth.js` | building blocks: `env`, `tone`/`burst` (relative time), `note`/`noise` (absolute time), `midi()` |
-| `sfx.js` | `SFX`: every one-shot cue by name (`CUES` is this table), and `SFX_WAIT` (how long `~sfx name` holds the script) |
-| `foley.js` | the world's small sounds at an absolute time into any node: clock tick, typewriter key, stenotype, phone bell, drip, clink, pour, car pass, horn, creak, clang, cough, steam, PA chime and announcer babble, knock, gull, press, rustle, footstep, foghorn, siren, ship's bell, match, lighter, doors, handcuffs, gunshot |
-| `stings.js` | `STINGS` (T10's cut-in hits plus the T9 library), `sting()`, `versusHit()`, `hit()` |
+| `audio.js` | `AU`: the context, buses, compressor, the two reverbs, the clock, the named-cue API, the rain (`RAINS`), volumes. Re-exports `STINGS`, `SFX_WAIT`; exports `CUES`. |
+| `files.js` | generated by `tools/assets/build-sounds.mjs`: how many variants each effect has, each loop's length, each track's length and key |
+| `bank.js` | `load`, `shot()` (one variant of an effect, never the same twice running), `loop()` (a steady sound without a seam) |
+| `sfx.js` | `SFX`: every one-shot cue by name (`CUES` is this table), `LEVEL` (how loud each is: this table is the mix), `SFX_WAIT` (how long `~sfx name` holds the script) |
+| `stings.js` | `STINGS` (the cut-in hits and the library), `sting()`, `versusHit()` |
 | `beds.js` | `BEDS`: one ambience bed per kind of place, and `makeBed()` |
-| `music.js` | the band's voices, the parts, `LOOPS`, `MOODS`, `pickLoop()`, `makeLoop()` |
+| `music.js` | `LOOPS`, `MOODS`, `pickLoop()`, `makeLoop()` and the `<audio>` players |
 
 **The API.**
 
@@ -369,125 +375,121 @@ swapped for a recorded file without touching scripts or game code. All of `audio
 |---|---|---|
 | `AU.play(name, arg)` | a one-shot cue from `CUES`. **The only door for one-shots:** it no-ops before `init()` and while `AU.quiet` (a skipped scene) | everything that makes a one-shot sound; `~sfx name` |
 | `AU.music(mode)` | a mood (`calm` `tense` `hope` `dread`), a loop by name, or `'off'`; resolved by `pickLoop(mode, place, theme)` and crossfaded | `@mood` (via `MOOD_MUSIC`), `~music`, the board, the menu (`title`), the report |
-| `AU.amb(name)` | the ambience bed (a `BEDS` key, or anything else for silence); also sets the place that picks set-specific music | `@set` (the set's `ambience`), `~amb`, the board, the menu (`street`) |
+| `AU.amb(name)` | the ambience bed (a `BEDS` key, or anything else for silence); also sets the place that picks set-specific music | `@set` (the set's `ambience`), `~amb`, the board, the menu (`office`) |
 | `AU.setTheme(name)` | an ending's theme, which replaces calm and hope until cleared | ui/campaign.js `runEnding` |
 | `AU.duck(on)` | music dips about 3.5 dB (in over 0.25 s, back over 0.8 s) | `narrate`/`say` on, `hideText` off |
-| `AU.setRain(level, indoor)` | the rain bed (filtered noise; indoor = 900 Hz lowpass), separate from the location beds | `@set`, `~rain` |
-| `AU.chordNow()` | the chord the music is on, so a title card's piano note (`card`) plays its root | `SFX.card` |
-| `AU.pump(ahead)` | schedules beds and music up to `now + ahead` | a 60 ms timer (0.3 s ahead; 1.5 s while the tab is hidden); the level meter |
+| `AU.setRain(level, indoor)` | crossfades to the level's rain recording; indoors it's muffled at 900 Hz | `@set`, `~rain` |
+| `AU.prefetch(sets)` | fetches the loops those locations need | the player, before a scene starts |
+| `AU.keyNow()` | the key the music is in, so a title card's piano note (`card`) agrees with it | `SFX.card` |
+| `AU.pump(ahead)` | schedules the beds' scattered sounds up to `now + ahead` | a 60 ms timer (0.3 s ahead; 1.5 s while the tab is hidden); the level meter |
 
 Music, beds, rain, volumes, `duck` and `setTheme` are **exempt from `AU.quiet`**: a skipped scene keeps its room and its music, and `runQuiet()`
 applies `@set`, `@mood`, `~music`, `~amb` and `~rain` so the next segment starts in the right place.
-Beds and music are **scheduled on AudioContext time** a little ahead (the lookahead-clock pattern), so `#speedN` never stretches them. Anything that
-waits in a script still goes through `sleep()`.
-`AU.init(ctx)` must run inside a user gesture. It can also be given an `OfflineAudioContext` (the level meter does this; that skips the timer and
-resets the music state). Every call no-ops before init. `AU.setHidden(hidden, mute)` suspends the context while the tab is hidden if "Mute when the
-tab is hidden" is on, and otherwise widens the lookahead (browsers slow hidden-tab timers to once a second).
-`window.NOIR.AU` exposes the engine for testing (`NOIR.AU.loop.name`, `NOIR.AU.bedName`).
+`AU.init(ctx)` must run inside a user gesture (it also unlocks three `<audio>` elements, which iOS requires). It can be given an
+`OfflineAudioContext` (the level meter does). Every call no-ops before init. `AU.setHidden(hidden, mute)` suspends the context and pauses the music
+while the tab is hidden if that setting is on. `window.NOIR.AU` exposes the engine (`NOIR.AU.loop.name`, `.loop.track`, `NOIR.AU.bedName`).
+
+**Loading.** The effects (100 small files, 1.8 MB) are fetched when sound starts. A loop is fetched when a place first needs it. Music streams, one track at a
+time. A sound that hasn't arrived when its cue comes still plays if it's under a third of a second late, and otherwise is dropped. A failed download is
+retried on the next cue. Nothing in the game waits for sound.
 
 **Graph.** Four buses → `DynamicsCompressor` → `master` → speakers. Each bus gain is its base level × its Settings slider:
 
 | Bus | Base | Slider | Carries |
 |---|---|---|---|
-| `sfx` | 0.8 | Sound effects | every one-shot, stings, flips, booms; `sfxVerb` (the shared room) for distant ones |
+| `sfx` | 0.8 | Sound effects | every one-shot, stings, tile flips; `sfxVerb` (the shared room) for distant ones |
 | `ui` | 0.8 | Sound effects | key presses, typewriter blips and ~paper's typewriter keys |
-| `mus` | 0.55 | Music | `musIn` (the loops, ducked under text, plus `musVerb`, a warm 2 s room) and the riff |
-| `ambBus` | 1 | Ambience | the rain bed, the location beds, `ambVerb` (a dark generated 2.4 s room that beds send distant sounds to) |
+| `mus` | 0.55 | Music | `musIn` (the loops, ducked under text, plus `musVerb`, a warm 2 s room), the riff, the title-card note, the lament |
+| `ambBus` | 1 | Ambience | the rain, the location beds, `ambVerb` (a dark 2.4 s room that beds send distant sounds to) |
 | `master` | 0.85 | Master | everything; 0 when Sound is off |
 
-A 2 s noise buffer is shared by rain, bursts, beds and brushes. The reverbs are generated impulses (decaying noise that darkens as it fades).
-
 **Ambience beds** (`beds.js`). Every set names one in its `ambience` key (`null` for silence; the checker validates it), and `@set` crossfades to it
-over 1.5 s. A bed is a list of layers on the ambience bus: `wash` (filtered noise drifting in level and colour: room tone, traffic, wind, water),
-`hum` (steady oscillators, optionally throbbing: refrigeration, mains, the ferry's engine), `murmur` (five speech bands flickering like a crowd), and
-`every` (a foley sound at random gaps, panned, softened by distance with `lp` and sent to the room with `verb`). Every set has one (precinct
-typewriters and far-off phones, the street's wet car passes and horns, the bar's talk, glasses and neon hum, Ruth's stenotype and the hearing-room
-clock, the station's crowd, PA and steam, the press room's presses, the docks, wind on the rooftop, the vault's time lock, ...), plus `board` (the
-office between scenes) and `board.last` (the office clock coming up while the last suspect is on the board). Levels: quiet rooms about −45 LUFS,
-busy ones −38 to −41; the street's cars stay under its heavy rain (−23 LUFS).
+over 1.5 s. A bed is an overall level and a few layers: `loop` (a steady recording, coloured with `lp`/`hp`; `drift` makes it come and go) and
+`every` (a sound, or a small pattern such as someone typing, at random gaps, panned, softened by distance and sent to the room). `board` is the office
+between scenes, and `board.last` brings the clock up while the last suspect is on the board.
 
-**Music** (`music.js`). A loop is a tempo, a swing ratio, a chord chart (one or two chords a bar) and parts. On every eighth note each part looks at
-the bar, the beat and the chord and decides what to play, with small random choices (a pickup into the next chord, a re-struck chord, whether a
-phrase comes in) so it doesn't loop audibly. The band: upright bass (plucked triangle and sine, closing lowpass), brushes (swish and tap), ride
-(six detuned squares), hi-hat, a feathered kick, Rhodes (FM with a decaying index), piano, vibes (with motor tremolo), music box, horns (muted
-trumpet, clarinet, sax, a brass section; legato phrases with delayed vibrato) and strings (detuned saws, optionally bowed tremolo).
+**Music** (`music.js`). A track plays to its end, there's a breath, and the loop's next track starts. Where a track was left is remembered, so a mood
+that comes back carries on from there. The jukebox, the radio and the big band were filtered when they were built, not in the browser.
 
-| Loop | When | What |
+| Loop | When | Track |
 |---|---|---|
-| `calm` | noir, warm, blue; the board | D minor ballad (ii–V–i), 58 bpm, brushes, two-feel bass, Rhodes, an occasional vibes phrase |
-| `tense` | sick, violet; the board from suspect 4 | C minor eighth-note ostinato over a pedal, tremolo strings, sparse ride |
-| `hope` | gold; a won case's report | F major turnaround, walking bass, Rhodes, vibes |
-| `dread` | red | a low D pedal (beating), struck low clusters, a high bowed minor second now and then; no drums |
-| `jukebox` | calm in the `bar` | a swing tune on the jukebox: lowpassed "from another room", record crackle, a sax riff |
-| `radio` | calm in the `apartment` | a dance-band ballad on a tinny radio: band-limited, a little saturated, crackle, clarinet |
-| `bigband` | calm in the `station` | a big band echoing through the hall: section shouts, a sax riff, delay and a big room |
-| `title` | the menu | G minor ballad; muted trumpet plays the start riff's melody every eight bars |
-| `finale` / `elegy` / `lasttrain` / `mirror` | ending themes (A–B / C–D / bad / egg) | the riff motif in F major over the turnaround / on piano over the ballad / on trumpet over the ostinato / on a music box over the pedal |
+| `calm` | noir, warm, blue; the board | I Knew a Guy, Walking Along, Dances and Dames, Hard Boiled, in turn |
+| `tense` | sick, violet; the board from suspect 4 | Bass Walker |
+| `hope` | gold; a won case's report | Cool Vibes |
+| `dread` | red | Aftermath |
+| `jukebox` / `radio` / `bigband` | calm in the `bar` / `apartment` / `station` | No Good Layabout / Night in Venice / Hot Swing |
+| `title` | the menu (the first time, straight in at the saxophone) | Night on the Docks - Sax |
+| `finale` / `elegy` / `lasttrain` / `mirror` | ending themes (A–B / C–D / bad / egg) | Just As Soon / Heartbreaking / Covert Affair / Comfortable Mystery |
 
 `pickLoop(mode, place, theme)`: a loop name plays as itself; a theme replaces calm and hope; calm in the bar, apartment or station plays that
 place's loop; otherwise the mood's loop. A change crossfades (new in over 2 s, old out over 2.5 s). Asking for the loop already playing changes
-nothing, so the many `@mood` lines in a scene don't restart it. The win riff plays with the music off (it's in G minor, which clashes with the D minor
-ballad); the ending's moods bring the music back, and the report plays `hope`. After a loss the report is silent for the falling piano.
-Ending themes play during the case scene and the close, not during the life codas (`play()`'s `onStart` hook). Levels: moods about −29.5 LUFS
-(well under a cut-in's −26 momentary, well over the beds); the jukebox, radio and big band −32 to −35.
+nothing. A win plays its riff (a phrase of the title track) with the music off; the ending's moods bring the music back, and the report plays `hope`.
+After a loss the report is silent for the falling piano. Ending themes play during the case scene and the close, not during the life codas.
 
-| Cue (`AU.play`) | Sound | Triggered by |
-|---|---|---|
-| `tick`, `key`, `type` | typewriter blip; key press; a real typewriter key | dialogue and cards; the keyboard; ~paper's typing |
-| `flip` (0/1/2) | gray thunk / yellow dyad / green arpeggio | tile reveals, legend |
-| `thud`, `boom`, `heart` | low sine drops and noise; a double thump | heavy lines; `~heart`, the reveal |
-| `stamp` | the rubber stamp | `~stamp`/`~gstamp`, clue cards, the volume sliders |
-| `sting` (name) | `sting(au, name)`, below | every `!!` cut-in, `~sting`, stamps, the Editor's voice |
-| `versus` (`versusHit`) | the heavier hit | every `%%` versus |
-| `paper`, `ding`, `rustle`, `typing` | a sheet rolled in; the carriage bell; a newspaper; a burst of typing | `~paper` (start, end); scripts |
-| `ring`, `hangup` | a desk phone's two hammered gongs (a slightly different phone each time); the receiver on the cradle, the bell shivering, a click, a faint dial hum | `~sfx` (86 and 60 uses) |
-| `whistle`, `foghorn`, `bell`, `siren`, `thunder`, `telegraph` | the train whistle scooping up to pitch; the foghorn out in the bay; a ship's or station bell; ... | `~sfx`, `~lightning`, versus |
-| `car`, `horn`, `gull`, `steps`, `door`, `slam`, `match`, `lighter`, `clink`, `pour`, `gunshot` | foley up close (or far, through `sfxVerb`) | `~sfx` (a light pass added `pour` and `lighter` where the text describes them) |
-| `cuffs` | handcuffs ratcheting shut | every win, before the riff |
-| `card`, `lament`, `piano`, `riff` | a title card's piano note (the root of the chord playing); the four falling notes of a loss; any notes; the 8-note muted-trumpet phrase | cards; a loss; the start button and every win |
+**Stings.** A cut-in plays `CAST[key].sting` if it's a variant (`BRIGGS: 'brass'`, `THORNE: 'minor'`, `WORD: 'word'`), otherwise a random one of
+`brass`/`minor`/`sag`, never the same as the last. **Cooldown** (`COOLDOWN` = 8 s of AudioContext time): a sting within 8 s of the previous one plays
+`soft`, and a third plays nothing. `versusHit()` counts as a sting. **Library:** `word` (low tremolo strings a half-step apart, when the Editor starts
+talking, at most every 20 s), `hope` (a vibraphone chord, under every green stamp), `stamp` (a short dark hit, under every red stamp). A library sting
+never goes soft: inside the cooldown, or within its own `lib` gap, it doesn't play. `npm run check` validates the names and warns when a scene has
+more than one `!!` or when more than ~20% of a pack's scenes have one.
 
-**Stings.** `STINGS` (stings.js) holds T10's cut-in hits and the T9 library. Each is a sub sine, detuned sawtooth pairs through a moving lowpass,
-an attack and a long soft tail, optionally with a timpani thump. There is no noise and nothing bright. The 120–200 Hz saw body is what still reads
-on phone speakers that drop the sub.
-- **Cut-in hits (T10):** `brass` (E root + fifth), `minor` (E + G), `sag` (F chord sinking to E), `soft` (the cooldown repeat), `versus` (adds a B1 saw
-  and a two-stroke timpani roll). `sting(name)` plays `name` if it's a variant (cut-ins pass `CAST[key].sting`: `BRIGGS: 'brass'`, `THORNE: 'minor'`,
-  `WORD: 'word'`), otherwise a random one of `brass`/`minor`/`sag`, never the same as the last.
-- **Cooldown** (`COOLDOWN` = 8 s of AudioContext time, so `#speedN` doesn't change it): a cut-in sting within 8 s of the previous sting plays `soft`,
-  and a third plays nothing. `versusHit()` counts as a sting, so the cut-in right after a versus is soft.
-- **Library (T9):** `word` (E, F and B♭: a minor second over a tritone, swelling in slowly; plays by itself when the Editor starts talking, at most every
-  20 s), `hope` (a warm F major swell, the filter opening; under every green stamp, CASE CLOSED), `stamp` (a short dark tritone hit; under every red
-  stamp, COLD CASE / SUSPENDED). A library sting never goes soft: inside the cooldown, or within its own `lib` gap, it simply doesn't play. It counts
-  toward the cooldown, so a cut-in right after it comes in soft.
-- `npm run check` validates `CAST[key].sting` names and `~sting` names, and warns when a scene has more than one `!!` or when more than ~20% of a
-  pack's scenes have one (it prints the density per pack).
+**Changing or adding a sound.**
+1. Find a CC0 or CC BY clip and add its cut to `tools/assets/sounds.mjs`; `node build-sounds.mjs <name>` downloads, cuts, levels (loudest moment at
+   −20 LUFS) and encodes it, and rewrites `files.js` and `sounds.json`.
+2. Name it in `SFX` and `LEVEL` (sfx.js), a bed or a loop, and in `SFX_WAIT` if a script holds for it.
+3. `npm run levels -- <name>`, and `node build-credits.mjs`.
 
-**Measuring levels: `npm run levels`** (tools/audio-levels.mjs; Node 22). It renders each cue, loop and bed into an `OfflineAudioContext` through the
-real chain (bus → compressor → master, default volumes) in headless Chrome/Edge, after 2 s of silence so the compressor has settled, and prints peak,
-the loudest 400 ms RMS, RMS, energy above 1 kHz, and **K-weighted loudness** (BS.1770 filters, no gating: `lufs` over the span, `mLufs` the loudest
-400 ms). Use the LUFS columns to compare sounds of different colour: the old drone read −17.7 dBFS RMS but was nearly all sub-bass. One-shots are
-measured alone (music and ambience muted), loops and beds over 30–40 s. Filter by name (`npm run levels -- sting bed`); `--parts calm` measures
-each instrument of a loop alone (to balance a band); `--json` prints raw numbers. Its readings for T10's stings (peak 0.16–0.22) are a little below
-T10's own scratch harness (0.23–0.25), which didn't mute the other buses, so compare like with like.
+**Measuring levels: `npm run levels`** (tools/audio-levels.mjs; Node 22; about 30 s, shared between five browsers). It renders each cue, loop and bed
+through the real chain into an `OfflineAudioContext`, after 2 s of silence so the compressor has settled, and prints peak, the loudest 400 ms RMS, RMS,
+energy above 1 kHz and K-weighted loudness (`lufs` over the span, `mLufs` the loudest 400 ms). The `off` column is the distance from
+`tools/audio-levels.json`: the mix that was approved by ear for 1.0, which the recordings were set to match (cues within 3 dB; more is marked `!`).
+Cues with several variants and beds with random events move by a few dB from run to run.
 
-## 1.9 Visual conventions
+## 1.9 Pictures: 3D scenes, stills and faces
 
-- Sets are **1600×900 SVG** strings (`preserveAspectRatio="xMidYMid slice"`). Use `svg()` from art/svg.js to get the shared `DEFS`
-  (ids `nSky nGlow nGlowR nCone nBeam nFog nWet nWater nMoon nHalo nBlur6 nBlur18 nNeon nBrick`).
-- Procedural detail uses **seeded** `rng(seed)`, so a set looks identical every time. Pick a new seed per new set.
-- Ambient animation classes (css/ambient.css): `flicker`, `swing`, `sweepA/B`, `rise` (+`d2`/`d3`), `shim`.
-- Portraits: `bust({ hat: fedora|wide|cap|scarf, hair: short|long|bob|bun|bald, build, coat, cig, glasses, eyes, color })` on a 220×260 viewBox.
+**A still first, then 3D.** Every location exists twice: a rendered still (`assets/stills/<name>.webp`) and a live scene built by `three/sets/<name>.js`. The still
+is shown at once, and the live scene fades in over it when it has loaded. Nothing waits for 3D. Where there's no WebGL, with *Still pictures* chosen, or at
+`SPEED > 20`, the stills are all there is.
+
+- **`LIVE`** (live.js) owns one engine and one canvas, and moves the canvas between `#backdrop` and the cinema's `.bgs`. `LIVE.home(name)` sets the place behind
+  the screens, `LIVE.scene(name)` is what `@set` calls, and `LIVE.prefetch(names)` loads the locations still to come in a script. It stops drawing when
+  the page is hidden.
+- **Quality.** Settings → Graphics: Auto, High, Low, Still pictures. Auto is Low on touch devices and with ≤ 4 GB of memory, and stills with Data Saver or a software
+  renderer. The engine lowers its resolution to keep the frame rate, then falls from High to Low to stills if that isn't enough, or if the context is lost twice.
+- **A set** is `export default k => { … }` with a `Kit` (kit.js). Units are metres, models face +z, and randomness comes from `k.rnd()` (seeded), so a set always looks the
+  same. `k.pose(v, dt, E)` overrides the camera. Signs are drawn on canvases. A new location needs: a row in `content/sets.js`, a builder, its name in
+  `three/sets/index.js`, and `node build-stills.mjs <name>`.
+- **Moods** grade the picture with CSS (css/cinema.css), the same for stills and 3D. `flashFx` and `LIVE.lightning()` respect Reduce flashes.
+- **The menu** (hub.js, sets/hub.js, css/hub.css). `k.items[buttonId] = { pick, at, cam, act }` ties each menu button to an object: Continue is the case folder, New Game the phone,
+  Random Case the typewriter, Chapter Select the filing cabinet, Dossier the corkboard, Settings the radio. **The buttons are the real DOM buttons**, pinned to
+  the objects with `E.project()`, so keyboard, touch and screen readers work as before. Pointing at an object leans the camera toward it; using it flies there,
+  plays `act` and then runs the button. The lamp, the fan, the clock and the rest of the desk answer clicks too. `html.hub` is set while all this is live, and
+  `html[data-at]` names the view. Without it, css/menu.css shows the folder menu over the office still. On portrait phones the desk is above a grid of buttons.
+- **Behind the board** is the same office, dimmed, pushing in as the guesses run out.
+- **Faces.** `assets/cast/<KEY>.webp` and `<KEY>-eyes.webp` are rendered from Microsoft Rocketbox avatars. `tools/assets/cast.mjs` says who plays whom, with hats, glasses and light.
 - Fonts (Google): Limelight (display), Big Shoulders Display (impact), Cormorant Garamond (narration), Special Elite (typewriter), Courier Prime (dialogue).
-- **Phones (css/mobile.css, after 1.0).** All phone rules live in one sheet, loaded before prefs.css:
-  - *Small screens* (`max-width:820px` or `max-height:500px`): every mood's grading is a little brighter and less contrasty (contrast is what
-    crushed the darks on a dim phone), a softer vignette, a soft "screen" fill light in the middle of the frame (`.bgs::after`), a brighter wash
-    behind dialogue portraits, a brighter board backdrop and visible empty tiles. Silhouettes stay silhouettes; the light behind them changes.
-  - *Portrait* (`max-aspect-ratio:4/5`): a set is shown whole-height in a 16:9 window across the upper screen (about half its width, centred),
-    fading to black above and below, instead of being cropped to its middle quarter. It's centred with the `translate` property so the Ken Burns
-    drift on `transform` still runs. The versus screen stacks: the detective slides down from the top (blue), the word up from the bottom (red),
-    split by a shallow diagonal (the `.vs-line .port` line; desktop uses `.land`).
-  - *Landscape phones* (`max-height:500px` and landscape): the board goes side by side, the grid on the left and the clock, memo and keyboard on
-    the right, so the keyboard no longer falls off the bottom.
-  - Checked with headless screenshots at 412×915, 360×740, 915×412 and 740×360, and by an e2e scenario. Desktop is untouched (none of the queries match).
+
+**Making the assets** (`tools/assets/`; `npm install` there first; Node 22, ffmpeg, Chrome or Edge). Downloads are kept in `.cache/` (git-ignored).
+
+| Script | Makes |
+|---|---|
+| `build-models.mjs [keys]` | `models.mjs` → `assets/models/*.glb`: metres, simplified, meshopt, WebP textures |
+| `build-textures.mjs` | surface textures from Poly Haven |
+| `get-avatars.mjs`, `build-figures.mjs`, `build-portraits.mjs [KEYS]` | the avatars; the posed figures in the rooms; the faces |
+| `build-stills.mjs [names]` | the stills, through the game's own engine. Run it after changing a set |
+| `shot-sets.mjs <outDir> [names]` | quick pictures of sets while working (`CAM='x,y,z,x,y,z,fov'`) |
+| `build-sounds.mjs [names]` | everything in `assets/audio` (§1.8). The music is expected in `.cache/music`, downloaded by hand from incompetech.com |
+| `build-brand.mjs` | the cigarettes, the share image and the icon |
+| `build-credits.mjs` | `CREDITS.md` and `public/credits.html`, from the manifests. **Attribution is a licence condition**: run it whenever an asset changes |
+| `build-three.mjs` | `public/vendor/three.js` |
+
+Only CC0, CC BY and MIT assets. Brand names on scans are painted out (`unbrand.mjs`).
+
+- **Phones (css/mobile.css).** All phone rules live in one sheet, loaded before prefs.css:
+  - *Small screens* (`max-width:820px` or `max-height:500px`): brighter, less contrasty grading, a softer vignette and a brighter board backdrop.
+  - *Portrait* (`max-aspect-ratio:4/5`): a set is shown in a window across the upper screen, fading to black above and below. The versus screen stacks: the detective
+    slides down from the top (blue), the word up from the bottom (red), split by a shallow diagonal.
+  - *Landscape phones* (`max-height:500px` and landscape): the board goes side by side, the grid on the left and the clock, memo and keyboard on the right.
 
 ## 1.10 Story canon so far (Random Case material)
 
@@ -526,17 +528,18 @@ Oct 4 · Oct 11 · Oct 12 · Oct 20 · Oct 21 · Nov 1 · Nov 9 · Dec 1 · Dec 
   or be recorded outside the scene, the way informant clues go into case notes before the scene plays.
 - New effects must stay silent and invisible while `SKIP.on`: route delays through `sleep()`, sound through `AU`, and flashes/shakes through
   `flashFx`/`shake`.
-- CSS `<link>` order in index.html is the cascade order (base → title → menu → board → cinema → effects → overlays → ambient → mobile → prefs).
+- CSS `<link>` order in index.html is the cascade order (base → title → menu → hub → board → cinema → effects → overlays → mobile → prefs).
 - Settings that CSS needs go on `<html>` as data attributes (`data-hc`, `data-motion`, `data-flashes`). `<body>`'s class is owned by the stakes
   vignette (`updateStatus` overwrites it), so never put settings there.
 - A new setting needs three things: a default in save/schema.js `defaults()`, an entry in ui/settings.js `SPEC` (the form is generated from it),
   and handling in `applySettings()`. Hard mode is the exception: it's read when a case starts (`S.hard`).
 - Git is `core.autocrlf=true`. Word-list and script parsing trim lines, so CRLF is harmless. Keep it that way.
 - Typing `~sfx` with an unknown name silently does nothing in-game. `npm run check` is what catches it (and bad `~sting`, `~music`, `~amb` names).
-- **Every one-shot sound goes through `AU.play(name)`**, which is where skipping silences it. Don't call synth functions directly from game code.
+- **Every one-shot sound goes through `AU.play(name)`**, which is where skipping silences it. Don't call `shot()` from game code.
   A new sound is an entry in `SFX` (audio/sfx.js) and, if a script holds for it, in `SFX_WAIT`. A new set needs an `ambience` (a `BEDS` key or null).
-- Beds and music are scheduled ahead on AudioContext time by `AU.pump()`; build new ones the same way (absolute times from `fill(until)`), never with
-  `sleep()` or `setTimeout`, so `#speedN` and skipping leave them alone. Check new sounds with `npm run levels`.
+- A bed's scattered sounds are scheduled ahead on AudioContext time by `AU.pump()` (absolute times from `fill(until)`), never with `sleep()`, so `#speedN` and
+  skipping leave them alone. Check new sounds with `npm run levels`.
+- **3D is always optional.** Never `await` a scene load in game code, and check any new screen with Graphics set to Still pictures.
 - The ambience **bus** is `AU.ambBus`; `AU.amb` is the method that picks a bed.
 - Pickers (`pickUnused`) reset a pool once it is exhausted. With bigger pools, repeats get rarer for free.
 - `pack()` / `getPack()` are synchronous and return `undefined` until `loadPack()` has resolved. Anything that starts a case must await the pack first (main.js does this for `random`).
@@ -612,19 +615,19 @@ replays update `best` and the dossier but never the run. **Migration 1 → 2** o
 
 **Screens** (`ui/screens.js`): `title` → `menu` → `game` (the board), `chapters`, `dossier` or `settings`. One is visible at a time. `show()` keeps a back trail (the menu
 resets it), focuses the screen's `[data-focus]` element or first button, and runs its `onShow` hook (main.js: the menu refreshes and switches to the
-street backdrop with heavy rain; the game switches to the office). `#pause` (in-game menu), `#modal` ("Drop this case?") and `#report` are overlays.
+3D office; the game dims it). `#pause` (in-game menu), `#modal` ("Drop this case?") and `#report` are overlays.
 **Esc** closes the top layer (dialog, in-game menu, Settings). On the board it opens the in-game menu, but only between scenes (T3 will use Esc for skipping).
 
 **Board extras:** a **Notes** button (with the entry count) opens the case notes (`#notes` overlay; Esc closes). Every informant clue is listed
 there with the round it came after. It's written when the clue is given, so skipping the informant's scene loses nothing.
 
-**Main menu** (`ui/menu.js`, a manila case folder): Continue (the story run first: "Chapter 2: Last Call · suspect 3 of 6", "the morning after",
+**Main menu** (`ui/menu.js`; objects on the desk when 3D is live, §1.9, else a manila case folder): Continue (the story run first: "Chapter 2: Last Call · suspect 3 of 6", "the morning after",
 "telling it again (attempt 2)", "coming soon"; else the open Random Case; disabled when neither), New Game (asks "Start over?" if a run exists; endings,
 best results and the dossier are kept), Chapter Select, Random Case (with a one-line record), Dossier, Settings.
 
 **Chapter Select** (`ui/casefiles.js`): ten folders. A chapter is open once reached in any run (`story.reached`), shows its best result, and replays
 with `startReplay(n)` (D2: never touches the run). Unreached chapters are stamped *Classified*, unwritten ones *Coming soon*. The footer lists endings
-found and the fastest run, with a "Replay:" button for each ending found. **Dossier**: one page per culprit from `CHAPTERS` (mugshot via `bust()`, name, alias, wanted for, M.O., why six guesses,
+found and the fastest run, with a "Replay:" button for each ending found. **Dossier**: one page per culprit from `CHAPTERS` (mugshot via `portrait()`, name, alias, wanted for, M.O., why six guesses,
 associates, a quote) with status At large / Apprehended (best guesses) / Escaped; unreached pages are redacted. ◂ ▸ or the arrow keys page; Esc returns.
 
 **The campaign** (`ui/campaign.js`): `startChapter(n)` begins (or keeps) the attempt, builds a story mode whose `next`/`nextLabel` drive the report's main
@@ -671,6 +674,7 @@ What each roadmap step changed, newest first. Details live in the sections above
 
 | Date | Step | Branch | What changed |
 |---|---|---|---|
+| 2026-12-24 | 3D and recorded sound | `3d-noir` | Every location rebuilt in 3D from open-licensed models, with rendered stills as first frame and fallback; an interactive 3D main menu; rendered portraits for the whole cast; a Graphics setting; recorded music, effects and ambience behind the same names; generated credits (CREDITS.md, credits.html). The SVG art and the synthesizer are gone. e2e runs in parallel parts (22 scenarios). Merged and deployed to wordlenoir.com. |
 | 2026-10-04 | Mobile polish (1.0.1) | `mobile-polish` | css/mobile.css: brighter, less crushed grading and a soft fill light on small screens; portrait framing of every set; a stacked versus screen on portrait phones (the busts used to be cut off); a side-by-side board on landscape phones (the keyboard used to fall off the bottom). A mobile e2e scenario (21 in all). |
 | 2026-10-04 | **1.0 release** | `main` | Steps 1–10 pushed to `main` and deployed to wordlenoir.com, tagged `v1.0`. Remaining work is the to-do list in §2.6. |
 | 2026-10-04 | 10: T9 | `step-10-audio` | Audio expansion. Every sound by name (`AU.play/music/amb`); `audio/` split into synth, foley, SFX, stings, beds, music. Ambience beds for every set (and the board, whose clock comes up for the last suspect). A procedural jazz band scheduled on AudioContext time: calm/tense/hope/dread loops, the bar's jukebox, the apartment's radio, the station's big band, a title theme, four ending themes; crossfades and ducking. Sting library (`word`, `hope`, `stamp`) and `~sting`/`~music`/`~amb`. New SFX (the phone, a typewriter for `~paper`, handcuffs on a win, foley cues). `npm run levels` measures everything offline. 40 unit tests, 20 e2e scenarios. Approved by ear. **This completes the roadmap (T1–T10, F1–F4).** |
@@ -1197,8 +1201,13 @@ pushing `main` deploys. When one lands, tick it here and add a change-log row.
 - [ ] **1. Playtest and read-through (B4).** Read the story for voice, repetition within one playthrough and pacing, and play a few real runs
       (not forced) to feel the interludes and endings land. Fixes are content edits: never renumber or reuse scene IDs (§1.5).
 - [ ] **2. Dossier extras (B5).** An allies page, and the Editor's page, redacted until an ending has been found (T2's optional tabs).
-- [ ] **3. Recorded audio (D4, T9's last box).** Replace synthesized voices with recorded files behind the existing names (`AU.play`, `AU.music`,
+- [x] **3. Recorded audio (D4, T9's last box).** Done with the 3D version (§1.8), as MP3 in `public/assets/audio`. The plan was: Replace synthesized voices with recorded files behind the existing names (`AU.play`, `AU.music`,
       `AU.amb`): `.wav` masters outside `public/`, `.m4a`/`.ogg` under `public/audio/`, loaded per chapter. Measure with `npm run levels`.
 - [ ] **4. Difficulty tiers (B1).** Word rarity and repeated letters, as a Random Case setting and a per-chapter ramp.
 - [ ] **5. Generated scenes (B2).** A generator that writes plain JS packs in the F2 format (no build step).
 - [ ] **6. Server features (B3).** Cloud saves, a daily case, leaderboards: a Worker script (`main` in `wrangler.jsonc`) plus KV/D1.
+- [ ] **7. Listen to the recorded sound.** Every recording was chosen from its description, timing, spectrum and measured loudness, not by ear. Swap any in
+      `tools/assets/sounds.mjs`; a volume is one number in `LEVEL` (`audio/sfx.js`), `BEDS` or `LOOPS`.
+- [ ] **8. Try the 3D version on real phones.** Only emulated screens were tested: check speed, heat, and that music starts on an iPhone.
+- [ ] **9. Two unexplained e2e failures (2026-12-24).** One full run failed "3D: the office…", another "transfer: export…"; the messages weren't kept, and
+      neither came back in 9 more full runs. A failure now prints the game's state: start from that line if one returns.

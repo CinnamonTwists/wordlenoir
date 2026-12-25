@@ -2,7 +2,10 @@
 
 For those who play Wordle for the plot. Live at [wordlenoir.com](https://wordlenoir.com).
 
-No framework and no build step: the browser loads the files in `public/` directly as native ES modules.
+![The main menu: a detective's office in 3D](docs/images/menu.jpg)
+
+No framework and no build step: the browser loads the files in `public/` directly as native ES modules. The scenes are live 3D (three.js), with rendered stills
+where 3D isn't available. The models, textures, music and sounds are open-licensed work by many people: see [CREDITS.md](CREDITS.md).
 
 ## Run it locally
 
@@ -23,7 +26,7 @@ Opening `public/index.html` straight from disk won't work, because browsers bloc
 
 "Open the case file" leads to the main menu: **New Game** (the story: ten chapters, nine interludes, and an ending decided by how you played), **Continue** (the story run, or a Random Case
 in progress), **Chapter Select** (replay any chapter you've reached), **Random Case**, the **Dossier**, and **Settings** (volumes, text speed,
-reduce motion/flashes, high-contrast tiles, hard mode, clear data). During a case, **Menu** or **Esc**
+graphics quality, reduce motion/flashes, high-contrast tiles, hard mode, clear data). During a case, **Menu** or **Esc**
 opens the in-game menu. Scenes you've already seen can be skipped (SKIP ▸▸, Esc or Space), and informant clues are kept in
 **Notes** on the board. Settings → Data exports your case files to a file (or text) and imports them in another browser.
 
@@ -43,15 +46,18 @@ publishes only the `public/` folder. Everything outside `public/` stays private.
 ```
 public/                     ← everything that gets deployed
   index.html                  page markup
-  css/                        one stylesheet per layer (base, title, menu, board, cinema, effects, overlays, ambient, prefs)
+  css/                        one stylesheet per layer (base, title, menu, board, cinema, effects, overlays, hub, mobile, prefs)
   data/words/                 answers.txt and allowed.txt, one word per line
   images/                     favicon and social preview
+  assets/                     models, textures, portraits, stills and audio (made by tools/assets)
+  vendor/                     three.js
   js/
     main.js                   entry point: title screen, buttons, NOIR console hook
     core/                     shared helpers, timing (sleep/SPEED), DOM lookup
-    audio/                    procedural Web Audio synth (all sound effects and music)
+    audio/                    recorded music, effects and ambience, played by name
     fx/                       rain and film grain canvases
-    art/                      hand-built SVG: props, portraits, icons
+    art/                      the cast's portraits
+    three/                    the 3D engine, the building kit and the 3D menu
       sets/                   one file per location
     cinema/                   the cutscene engine: stage, typewriter text, full-screen effects, script player
     script/                   scene-script parser (DOM-free)
@@ -63,13 +69,13 @@ public/                     ← everything that gets deployed
       modes/                  game modes (random.js: Random Case, story.js: a campaign chapter or a replay)
     ui/                       screens around the game: screen manager, main menu, settings
     save/                     browser saves: one versioned localStorage document, migrations, progress rules
-tools/                      dev server, scene validator, e2e test (not deployed)
+tools/                      dev server, scene validator, e2e test, level meter; assets/ makes everything in public/assets (not deployed)
 tests/                      unit tests (not deployed)
 docs/                       development guide + roadmap (DEVELOPMENT.md), scene-script reference
 wrangler.jsonc              Cloudflare config
 ```
 
-Modules under `script/`, `content/`, `art/`, `save/`, `game/scoring.js`, `game/snapshot.js` and `game/words.js` don't touch the DOM
+Modules under `script/`, `content/`, `audio/`, `save/`, `game/scoring.js`, `game/snapshot.js` and `game/words.js` don't touch the DOM
 when imported, so Node tools (like `npm run check`) can load them.
 
 ## Adding content
@@ -77,8 +83,9 @@ when imported, so Node tools (like `npm run check`) can load them.
 - **A scene**: add `{ id, chapter, s: \`...\` }` to the right pool in `public/js/content/random/` (the Random Case pack). Give it the next
   free ID in that pool and never reuse or renumber one (IDs are save-data keys). Syntax: [docs/scene-scripts.md](docs/scene-scripts.md).
 - **A case intro**: add `{ id: 'rnd.intro.<name>', chapter: 0, title, s }` to `random/intros.js`.
-- **A location**: create `public/js/art/sets/<name>.js` exporting `{ rain, indoor, draw(vars) }`, then register it in `sets/index.js`.
-- **A character**: add them to `public/js/content/cast.js`.
+- **A location**: a row in `public/js/content/sets.js`, a builder in `public/js/three/sets/<name>.js` (registered in `sets/index.js`), and a still. See [DEVELOPMENT.md §1.9](docs/DEVELOPMENT.md).
+- **A character**: add them to `public/js/content/cast.js`, and give them a face in `tools/assets/cast.mjs`.
+- **A sound**: see [DEVELOPMENT.md §1.8](docs/DEVELOPMENT.md).
 - **Words**: edit `public/data/words/*.txt`.
 
 Run `npm run check` afterwards.

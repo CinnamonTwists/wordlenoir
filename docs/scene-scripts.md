@@ -25,9 +25,9 @@ The same text can't appear in two packs: story chapters are written fresh.
 
 | Directive | Effect |
 |---|---|
-| `@set place` | Cut to a location (`public/js/art/sets/`), with its rain and its ambience bed (the set's `ambience`, `audio/beds.js`). Inside a core scene, the first `@set` also gets a random establishing line from `openers.js`. |
+| `@set place` | Cut to a location (`public/js/content/sets.js`), with its rain and its ambience bed (the set's `ambience`, `audio/beds.js`). Inside a core scene, the first `@set` also gets a random establishing line from `openers.js`. |
 | `@set place!` | Same, but never adds an establishing line. |
-| `@mood name` | Colour grade and music: `noir` `warm` `gold` `blue` `red` `sick` `violet`. noir/warm/blue play the calm ballad (the jukebox in the `bar`, the radio in the `apartment`, the big band in the `station`), gold plays hope, red dread, sick/violet tense. Music crossfades and ducks a little under text. |
+| `@mood name` | Colour grade and music: `noir` `warm` `gold` `blue` `red` `sick` `violet`. noir/warm/blue play the calm music (the jukebox in the `bar`, the radio in the `apartment`, the big band in the `station`), gold plays hope, red dread, sick/violet tense. Music crossfades and ducks a little under text. |
 
 ## Commands
 
@@ -36,7 +36,7 @@ The same text can't appear in two packs: story chapters are written fresh.
 | `~fade` / `~black` | Fade to black (the next visible line fades back in). |
 | `~shake` `~flash` `~lightning` `~heart` | Camera shake, white flash, lightning + thunder, heartbeat + red pulse. |
 | `~rain heavy\|light\|window\|off` | Override the set's rain. |
-| `~sfx name` | Play a sound and hold for it (`SFX_WAIT`): the phone `ring` `hangup`; the city `whistle` (the train) `foghorn` `bell` `siren` `car` `horn` `gull` `thunder` `gunshot`; up close `steps` `door` `slam` `match` `lighter` `clink` `pour` `cuffs` `rustle` `typing` `ding` `telegraph`; impacts `boom` `thud` `stamp` ... (any cue in `CUES`, `audio/sfx.js`). Use them where the text describes the sound, sparingly: the room's bed (`@set`) already carries the background. |
+| `~sfx name` | Play a sound and hold for it (`SFX_WAIT`): the phone `ring` `hangup`; the city `whistle` (the train) `foghorn` `bell` `siren` `car` `horn` `gull` `crow` `thunder` `gunshot`; up close `steps` `door` `slam` `match` `lighter` `clink` `pour` `cuffs` `rustle` `typing` `ding` `telegraph` `pickup` `dial` `drawer` `switch`; impacts `boom` `thud` `stamp` ... (any cue in `CUES`, `audio/sfx.js`). Use them where the text describes the sound, sparingly: the room's bed (`@set`) already carries the background. |
 | `~sting name` | A sting from `STINGS` (`audio/stings.js`): the cut-in hits `brass` `minor` `sag` `soft` `versus`, and the library: `word` (a dark swell, plays by itself when the Editor starts talking), `hope` (a warm swell, under every green stamp), `stamp` (a dark hit, under every red stamp). Without a name, a random low hit. Stings share the cut-in cooldown, so use them sparingly. |
 | `~music name` | Change the music until the next `@mood` or `~music`: a mood (`calm` `tense` `hope` `dread`), a loop by name (`title` `jukebox` `radio` `bigband` `finale` `elegy` `lasttrain` `mirror`), or `off`. |
 | `~amb name` | Change the ambience bed until the next `@set` or `~amb`: any bed in `audio/beds.js` (they're named after the sets, plus `board` and `board.last`), or `off`. |

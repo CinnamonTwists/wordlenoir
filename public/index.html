@@ -33,18 +33,18 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/title.css">
 <link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/hub.css">
 <link rel="stylesheet" href="css/board.css">
 <link rel="stylesheet" href="css/cinema.css">
 <link rel="stylesheet" href="css/effects.css">
 <link rel="stylesheet" href="css/overlays.css">
-<link rel="stylesheet" href="css/ambient.css">
 <link rel="stylesheet" href="css/mobile.css">
 <link rel="stylesheet" href="css/prefs.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
 
-<div id="backdrop" class="title"></div>
+<div id="backdrop" class="title"><div class="pic"><img class="still" src="assets/stills/street.webp" alt="" draggable="false"></div></div>
 <canvas id="rain"></canvas>
 
 <section id="title">
@@ -56,6 +56,7 @@
 </section>
 
 <section id="menu" class="screen" hidden aria-labelledby="menuH">
+  <p class="hint" aria-hidden="true">Everything on the desk does something.</p>
   <div class="logo small" aria-hidden="true"><span class="w">WORDLE</span><span class="n">NOIR</span></div>
   <div class="folder">
     <div class="tab">Case files</div>

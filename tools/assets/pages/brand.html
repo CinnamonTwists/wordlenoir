@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:transparent}</style><canvas id=c width=384 height=96></canvas>
+<script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+// The six cigarettes on the desk: whole, burning, stubbed out. Seen from the side, on nothing.
+const r = new T.WebGLRenderer({ canvas: document.querySelector('#c'), alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(384, 96, false); r.toneMapping = T.ACESFilmicToneMapping; r.setClearColor(0, 0);
+const cam = new T.OrthographicCamera(-4, 4, 1, -1, .1, 20); cam.position.set(0, 2.2, 6); cam.lookAt(0, 0, 0);
+const draw = (f, w = 256, h = 64) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }, R = Math.random;
+const speck = (x, w, h, n, cols) => { for (let i = 0; i < n; i++) { x.fillStyle = cols[R() * cols.length | 0]; x.globalAlpha = .15 + R() * .4; x.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); } x.globalAlpha = 1; };
+const paper = draw((x, w, h) => { x.fillStyle = '#efe8d8'; x.fillRect(0, 0, w, h); for (let i = 0; i < h; i += 3) { x.fillStyle = `rgba(120,105,80,${.05 + R() * .05})`; x.fillRect(0, i, w, 1); } speck(x, w, h, 200, ['#cfc4a8', '#fff']); });
+const cork = draw((x, w, h) => { x.fillStyle = '#c08a45'; x.fillRect(0, 0, w, h); speck(x, w, h, 900, ['#8a5a24', '#e0b06a', '#a06c30']); });
+const ash = draw((x, w, h) => { x.fillStyle = '#77736c'; x.fillRect(0, 0, w, h); speck(x, w, h, 1600, ['#2d2b29', '#c9c5bd', '#55514c']); });
+const M = (map, o) => new T.MeshStandardMaterial({ map, roughness: .85, ...o }), rod = (a, b, m, r1 = .56, r2 = r1) => { const g = new T.CylinderGeometry(r2, r1, b - a, 40, 6), q = new T.Mesh(g, m); q.rotation.z = -Math.PI / 2; q.position.x = (a + b) / 2; return q; };
+const rough = (m, k) => { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + (R() - .5) * k), p.getY(i) + (R() - .5) * k * .4, p.getZ(i) * (1 + (R() - .5) * k)); m.geometry.computeVertexNormals(); return m; };
+const key = new T.DirectionalLight('#ffe2b8', 3.2), rim = new T.DirectionalLight('#9db6ff', 1.6); key.position.set(-2, 5, 4); rim.position.set(3, -2, 1);
+window.cig = (state, glow = 1) => {
+  const s = new T.Scene(); s.add(key, rim, new T.AmbientLight('#fff', .5), rod(-3.8, -1.7, M(cork)), rod(-1.72, -1.66, M(null, { color: '#b98f3a', metalness: .6, roughness: .4 }), .57));
+  if (state === 'fresh') s.add(rod(-1.66, 3.8, M(paper)));
+  if (state === 'lit') { const e = rod(2.75, 3.15, M(ash, { emissive: '#ff3000', emissiveIntensity: 1.5 * glow }), .57); s.add(rod(-1.66, 2.75, M(paper)), rod(2.6, 2.78, M(paper, { color: '#6b5a48' }), .565), rough(e, .05), rough(rod(3.15, 3.8, M(ash), .55, .44), .14)); const l = new T.PointLight('#ff5a14', 3 * glow, 3); l.position.set(2.95, .3, 1.2); s.add(l); }
+  if (state === 'burnt') { const st = rough(rod(-1.66, -.75, M(paper, { color: '#cfc7b6' })), .09), a = rough(rod(-.78, -.3, M(ash, { color: '#6a6660' }), .5, .32), .3); st.rotation.x = .3; s.add(st, a); }
+  r.render(s, cam); return document.querySelector('#c').toDataURL('image/png').split(',')[1];
+};
+window.ok = 1;
+</script>
